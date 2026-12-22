@@ -10,26 +10,17 @@ Players can pay an advance online and settle the rest in cash when they arrive. 
 
 > **In development** — The current code includes a Next.js starter page and an Express health endpoint. The booking and payment workflows below describe the planned application.
 
-<details>
-<summary>বাংলায় সংক্ষেপে</summary>
-
-আলফা স্পোর্টস একটি ইনডোর টার্ফের মাঠ বুকিং ও ভাড়ার হিসাব রাখার জন্য তৈরি হচ্ছে। খেলোয়াড় তারিখ বেছে নিলে ওই দিন কখন মাঠ খালি আছে আর কোন স্লটের ভাড়া কত, তা দেখতে পারবেন। ফোনে বা কাউন্টারে কেউ বুকিং করলে স্টাফ সেটি একই ক্যালেন্ডারে যোগ করবেন।
-
-ধরা যাক, শুক্রবার সন্ধ্যা ৬টা থেকে সাড়ে ৭টা পর্যন্ত ফুটবল খেলার জন্য মাঠ বুক করেছেন রাফি। একই দিনে ৭টা থেকে ক্রিকেট খেলতে চাইলে প্রথম আধা ঘণ্টা রাফির বুকিংয়ের সঙ্গে মিলে যাবে। তাই ক্রিকেটের সময় নিতে হবে সাড়ে ৭টা বা তার পরে। রাফির স্লটের ভাড়া ১,৮০০ টাকা হলে অনলাইনে ৫০০ টাকা অগ্রিম দেওয়ার পর কাউন্টারে বাকি দেখাবে ১,৩০০ টাকা।
-
-</details>
-
 ## A Friday evening booking
 
 Rafi wants to play football on Friday evening. He finds a 90-minute slot and decides to pay the advance online.
 
-| Stage | What happens | Balance due |
+| Stage | What happens | Balance due (BDT) |
 | --- | --- | ---: |
-| Selection | Rafi checks Friday’s schedule and chooses football from 18:00 to 19:30. The full session costs ৳1,800. | — |
-| Hold | The server rechecks availability, calculates the price, and holds the field while Rafi pays. | ৳1,800 |
-| Confirmation | The server verifies his ৳500 advance with the payment provider. Staff see a confirmed booking on Friday’s calendar. | ৳1,300 |
-| Arrival | Rafi pays the remaining ৳1,300 in cash. Staff record the payment against his booking. | ৳0 |
-| After the match | The booking moves to `Completed`. Both payments remain in its history. | ৳0 |
+| Selection | Rafi checks Friday’s schedule and chooses football from 18:00 to 19:30. The full session costs BDT 1,800. | — |
+| Hold | The server rechecks availability, calculates the price, and holds the field while Rafi pays. | 1,800 |
+| Confirmation | The server verifies his advance of BDT 500 with the payment provider. Staff see a confirmed booking on Friday’s calendar. | 1,300 |
+| Arrival | Rafi pays the remaining BDT 1,300 in cash. Staff record the payment against his booking. | 0 |
+| After the match | The booking moves to `Completed`. Both payments remain in its history. | 0 |
 
 The times and amounts are examples. The proposed hold lasts 10 minutes. If it expires before confirmation, another player can book the field.
 
@@ -69,17 +60,17 @@ The calendar uses Bangladesh time (`Asia/Dhaka`) and stores exact booking timest
 
 Staff and admins set a flat price per slot in whole Bangladeshi taka (BDT). A 60-minute slot and a 90-minute slot can each have their own price. Admins can set special prices for weekdays, dates, or date ranges.
 
-| Example for the 18:00–19:30 slot | Price | Why |
+| Example for the 18:00–19:30 slot | Price (BDT) | Why |
 | --- | ---: | --- |
-| Ordinary day | ৳1,500 | The slot’s base price applies. |
-| Friday | ৳1,800 | A Friday rule applies to this slot. |
-| 14 April 2027 | ৳2,000 | A Pohela Boishakh rule applies to all slots on this date. |
+| Ordinary day | 1,500 | The slot’s base price applies. |
+| Friday | 1,800 | A Friday rule applies to this slot. |
+| 14 April 2027 | 2,000 | A Pohela Boishakh rule applies to all slots on this date. |
 
 A date or date-range rule takes precedence over a weekday rule, which takes precedence over an everyday rule. At equal priority, a rule for the selected slot wins over one covering every slot. The server saves the final price and exact times with the booking so later edits only affect new reservations.
 
 ## Bookings and payments
 
-**Confirmed** means the field is reserved. Rafi’s booking is confirmed after his advance clears, even though he still owes ৳1,300.
+**Confirmed** means the field is reserved. Rafi’s booking is confirmed after his advance clears, even though he still owes BDT 1,300.
 
 | Booking status | Meaning |
 | --- | --- |
