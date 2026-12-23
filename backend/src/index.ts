@@ -1,3 +1,4 @@
+import "dotenv/config";
 import type { Server } from "node:http";
 import { app } from "./app/app.js";
 
@@ -22,7 +23,8 @@ async function bootstrap(): Promise<void> {
 
   const address = server.address();
   const listeningPort = typeof address === "object" && address ? address.port : port;
-  console.log(`Backend listening on port ${listeningPort}`);
+  console.log(`Backend listening on port ${listeningPort}🚀
+    ${process.env.NODE_ENV === "development" ? `http://localhost:${listeningPort}` : ""}`);
 }
 
 void bootstrap().catch((error: unknown) => {
