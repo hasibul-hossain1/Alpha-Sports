@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authRouter } from "../modules/auth/auth.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
+import { slotRouter } from "../modules/slot/slot.routes.js";
 import { sportRouter } from "../modules/sport/sport.routes.js";
 
 type RouteMount = {
@@ -13,6 +14,7 @@ export const apiRouter: Router = Router();
 const routeMounts: RouteMount[] = [
   { path: "/auth", router: authRouter },
   { path: "/health", router: healthRouter },
+  { path: "/slots", router: slotRouter },
   { path: "/sports", router: sportRouter },
 ];
 

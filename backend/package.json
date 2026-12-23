@@ -11,7 +11,8 @@
     "contract:emit": "prisma contract emit",
     "migration:plan": "prisma migration plan",
     "db:migrate": "prisma db migrate",
-    "seed:admin": "pnpm dlx tsx src/prisma/seedAdmin.ts"
+    "seed:admin": "pnpm dlx tsx src/prisma/seedAdmin.ts",
+    "seed:field": "pnpm dlx tsx src/prisma/seedField.ts"
   },
   "keywords": [],
   "author": "",

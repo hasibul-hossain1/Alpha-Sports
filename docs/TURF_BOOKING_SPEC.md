@@ -299,7 +299,7 @@ model BlockedSlot {
 Notes:
 
 - `daysOfWeek` is nullable in the diagram. Prisma does not support nullable lists, so an **empty array means every day**.
-- Prisma returns `@db.Time` as a `DateTime` on 1970-01-01 in UTC. Treat it as a Dhaka wall-clock time: read it with `getUTCHours()` and `getUTCMinutes()`, and do not timezone-convert it.
+- Prisma 8 returns `Time` columns as strings such as `"18:30:00"`. Treat them as Dhaka wall-clock times and do not timezone-convert them. The slot API reads and writes `HH:MM`.
 - The project uses Prisma 8. The block above is a reference in Prisma 6 syntax. The working schema is `backend/src/prisma/contract.prisma`, and it wins if the two differ.
 - Enums are plain `enum` blocks, stored as `text` with a `CHECK` constraint rather than as native PostgreSQL enum types. In backend code, import them from `backend/src/prisma/enums.ts`, for example `UserRole.Staff`.
 - After a schema change, run these in `backend/`: `pnpm run contract:emit`, `pnpm run migration:plan`, review the new migration, then `pnpm run db:migrate`.
