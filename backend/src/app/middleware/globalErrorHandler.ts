@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
+import { StatusCodes } from "http-status-codes";
 import { AppError } from "../errors/AppError.js";
 import { sendResponse } from "../utils/sendResponse.js";
 
@@ -19,18 +20,18 @@ function toAppError(error: unknown) {
   }
   if (error instanceof Error && "type" in error) {
     if (error.type === "entity.parse.failed") {
-      return new AppError(400, "INVALID_JSON", "Send a valid JSON request body.");
+      return new AppError(StatusCodes.BAD_REQUEST, "INVALID_JSON", "Send a valid JSON request body.");
     }
     if (error.type === "entity.too.large") {
-      return new AppError(413, "BODY_TOO_LARGE", "The request body is too large.");
+      return new AppError(StatusCodes.REQUEST_TOO_LONG, "BODY_TOO_LARGE", "The request body is too large.");
     }
   }
   if (isUniqueViolation(error)) {
-    return new AppError(409, "CONFLICT", "A record with these details already exists.");
+    return new AppError(StatusCodes.CONFLICT, "CONFLICT", "A record with these details already exists.");
   }
 
   console.error("API request failed", error instanceof Error ? error.name : "UnknownError");
-  return new AppError(500, "INTERNAL_ERROR", "The request could not be completed.");
+  return new AppError(StatusCodes.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "The request could not be completed.");
 }
 
 export const globalErrorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
@@ -41,7 +42,7 @@ export const globalErrorHandler: ErrorRequestHandler = (error: unknown, _req, re
 
   if (error instanceof ZodError) {
     sendResponse(res, {
-      statusCode: 400,
+      statusCode: StatusCodes.BAD_REQUEST,
       success: false,
       message: "Check the request fields.",
       error: {

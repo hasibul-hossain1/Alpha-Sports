@@ -14,6 +14,5 @@ type ResponseBody<Data> = {
 );
 
 export function sendResponse<Data>(res: Response, response: ResponseBody<Data>): void {
-  const { statusCode, ...body } = response;
-  res.status(statusCode).json(body);
+  res.status(response.statusCode).json(response);
 }

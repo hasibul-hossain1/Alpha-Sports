@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and } from "@prisma/orm-postgres/orm-client";
 import bcrypt from "bcrypt";
+import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { AppError } from "../../errors/AppError.js";
@@ -39,7 +40,7 @@ function findActiveUser(id: string): Promise<AuthUser | null> {
 }
 
 function invalidCredentials() {
-  return new AppError(401, "INVALID_CREDENTIALS", "The sign-in credentials are invalid.");
+  return new AppError(StatusCodes.UNAUTHORIZED, "INVALID_CREDENTIALS", "The sign-in credentials are invalid.");
 }
 
 async function startSession(userId: string): Promise<SignedInSession> {
@@ -110,15 +111,15 @@ export async function signInWithGoogle(input: GoogleSignInInput): Promise<Signed
     .select("id")
     .first();
   if (existingUser) {
-    throw new AppError(409, "GOOGLE_LINK_REQUIRED", "Sign in to your existing account and link Google.");
+    throw new AppError(StatusCodes.CONFLICT, "GOOGLE_LINK_REQUIRED", "Sign in to your existing account and link Google.");
   }
 
   // Google is authoritative for Gmail and verified Google Workspace addresses.
   if (!identity.email.endsWith("@gmail.com") && !identity.hd) {
-    throw new AppError(403, "GOOGLE_SIGN_UP_UNAVAILABLE", "Register with email and password, then link Google.");
+    throw new AppError(StatusCodes.FORBIDDEN, "GOOGLE_SIGN_UP_UNAVAILABLE", "Register with email and password, then link Google.");
   }
   if (!input.mobileNumber) {
-    throw new AppError(400, "MOBILE_NUMBER_REQUIRED", "Mobile number is required to create an account.");
+    throw new AppError(StatusCodes.BAD_REQUEST, "MOBILE_NUMBER_REQUIRED", "Mobile number is required to create an account.");
   }
 
   const user = await db.orm.public.User.select("id").create({
@@ -135,7 +136,7 @@ export async function signInWithGoogle(input: GoogleSignInInput): Promise<Signed
 export async function linkGoogle(user: AuthUser, credential: string): Promise<AuthUser> {
   const identity = await verifyGoogleCredential(credential);
   if (identity.email !== user.email) {
-    throw new AppError(400, "GOOGLE_EMAIL_MISMATCH", "Use a Google account with the same email address.");
+    throw new AppError(StatusCodes.BAD_REQUEST, "GOOGLE_EMAIL_MISMATCH", "Use a Google account with the same email address.");
   }
 
   const account = await db.orm.public.User
@@ -157,7 +158,7 @@ export async function linkGoogle(user: AuthUser, credential: string): Promise<Au
     .select(...publicUserFields)
     .updateFirst({ googleSubject: identity.sub });
   if (!linked) {
-    throw new AppError(409, "GOOGLE_LINK_CONFLICT", "This account cannot be linked to that Google account.");
+    throw new AppError(StatusCodes.CONFLICT, "GOOGLE_LINK_CONFLICT", "This account cannot be linked to that Google account.");
   }
   return linked;
 }

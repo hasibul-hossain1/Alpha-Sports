@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, errors, jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
+import { StatusCodes } from "http-status-codes";
 import { AppError } from "../../errors/AppError.js";
 import { emailSchema } from "./auth.validation.js";
 
@@ -26,7 +27,7 @@ const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2
 function jwtKey() {
   const secret = process.env.JWT_SECRET;
   if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
-    throw new AppError(503, "AUTH_UNAVAILABLE", "Authentication is unavailable.");
+    throw new AppError(StatusCodes.SERVICE_UNAVAILABLE, "AUTH_UNAVAILABLE", "Authentication is unavailable.");
   }
 
   return Buffer.from(secret, "utf8");
@@ -72,7 +73,7 @@ export async function readSession(authorization: string | undefined) {
 export async function verifyGoogleCredential(credential: string) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
-    throw new AppError(503, "GOOGLE_UNAVAILABLE", "Google sign-in is unavailable.");
+    throw new AppError(StatusCodes.SERVICE_UNAVAILABLE, "GOOGLE_UNAVAILABLE", "Google sign-in is unavailable.");
   }
 
   try {
@@ -84,15 +85,15 @@ export async function verifyGoogleCredential(credential: string) {
     });
     const identity = googleClaims.safeParse(payload);
     if (!identity.success || (identity.data.azp && identity.data.azp !== clientId)) {
-      throw new AppError(401, "INVALID_GOOGLE_CREDENTIAL", "The Google credential is invalid.");
+      throw new AppError(StatusCodes.UNAUTHORIZED, "INVALID_GOOGLE_CREDENTIAL", "The Google credential is invalid.");
     }
     return identity.data;
   } catch (error) {
     if (error instanceof errors.JWKSTimeout || error instanceof TypeError) {
-      throw new AppError(503, "GOOGLE_UNAVAILABLE", "Google sign-in is temporarily unavailable.");
+      throw new AppError(StatusCodes.SERVICE_UNAVAILABLE, "GOOGLE_UNAVAILABLE", "Google sign-in is temporarily unavailable.");
     }
     if (error instanceof errors.JOSEError) {
-      throw new AppError(401, "INVALID_GOOGLE_CREDENTIAL", "The Google credential is invalid.");
+      throw new AppError(StatusCodes.UNAUTHORIZED, "INVALID_GOOGLE_CREDENTIAL", "The Google credential is invalid.");
     }
     throw error;
   }

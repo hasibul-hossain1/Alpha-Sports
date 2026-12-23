@@ -1,4 +1,5 @@
 import express, { type Express } from "express";
+import { StatusCodes } from "http-status-codes";
 import { AppError } from "./errors/AppError.js";
 import { globalErrorHandler } from "./middleware/globalErrorHandler.js";
 import { requestLogger } from "./middleware/request-logger.middleware.js";
@@ -18,6 +19,6 @@ app.get("/", (_req, res) => {
 });
 app.use("/api/v1", apiRouter);
 app.use((_req, _res, next) => {
-  next(new AppError(404, "NOT_FOUND", "Route not found."));
+  next(new AppError(StatusCodes.NOT_FOUND, "NOT_FOUND", "Route not found."));
 });
 app.use(globalErrorHandler);

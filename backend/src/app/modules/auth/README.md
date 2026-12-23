@@ -1,6 +1,6 @@
 # Authentication API
 
-All paths below start with `/api/v1/auth`. Send request bodies as JSON. Successful responses have `success`, `message`, and `data`. Errors have `success: false`, `message`, and `error.code`. Validation errors also include `error.details`.
+All paths below start with `/api/v1/auth`. Send request bodies as JSON. Every response includes `statusCode`, which matches its HTTP status. Successful responses also have `success: true`, `message`, and `data`. Errors include `success: false`, `message`, and `error.code`. Validation errors also include `error.details`.
 
 | Method and path | Request | Success response data |
 | --- | --- | --- |
