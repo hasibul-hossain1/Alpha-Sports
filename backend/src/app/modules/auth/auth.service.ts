@@ -9,7 +9,7 @@ import { AppError } from "../../errors/AppError.js";
 import { readSession, sessionLifetimeSeconds, signSession, verifyGoogleCredential } from "./auth.tokens.js";
 import type { GoogleSignInInput, SignInInput, SignUpInput } from "./auth.validation.js";
 
-const passwordCost = 12;
+export const passwordCost = 12;
 // Give unknown accounts the same bcrypt cost as accounts with a password.
 const dummyPasswordHash = "$2b$12$.....................................................";
 

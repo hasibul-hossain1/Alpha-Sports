@@ -10,7 +10,8 @@
     "lint": "eslint src prisma.config.ts",
     "contract:emit": "prisma contract emit",
     "migration:plan": "prisma migration plan",
-    "db:migrate": "prisma db migrate"
+    "db:migrate": "prisma db migrate",
+    "seed:admin": "pnpm dlx tsx src/prisma/seedAdmin.ts"
   },
   "keywords": [],
   "author": "",
