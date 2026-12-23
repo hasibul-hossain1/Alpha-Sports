@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'a8653d32979bcac9888c66eb23c3bd6e9e3f528f205857da20e43f8cafaa2952'>;
+  StorageHashBase<'e509c798cba8cedb7c89dcb8610afb73dab5f35a8c6996792c44a9294ff24485'>;
 export type ExecutionHash =
   ExecutionHashBase<'7c5a9a1a5ea77b530e88913abebd901946203848b83ab80b90aa5e87669ee8b6'>;
 export type ProfileHash =
@@ -301,8 +301,8 @@ type FieldTypeOverrides = {
       };
       readonly Payment: {
         readonly method: {
-          readonly output: 'Online Payment' | 'Cash';
-          readonly input: 'Online Payment' | 'Cash';
+          readonly output: 'OnlinePayment' | 'Cash';
+          readonly input: 'OnlinePayment' | 'Cash';
         };
         readonly status: {
           readonly output: 'Pending' | 'Paid' | 'Failed';
@@ -352,8 +352,8 @@ type ColumnTypeOverrides = {
     };
     readonly Payment: {
       readonly method: {
-        readonly output: 'Online Payment' | 'Cash';
-        readonly input: 'Online Payment' | 'Cash';
+        readonly output: 'OnlinePayment' | 'Cash';
+        readonly input: 'OnlinePayment' | 'Cash';
       };
       readonly status: {
         readonly output: 'Pending' | 'Paid' | 'Failed';
@@ -783,14 +783,13 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly status: {
-                  readonly dataType: 'pg/enum';
-                  readonly codecId: 'pg/enum@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'Pending'>;
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Pending'>;
                   };
-                  readonly typeParams: { readonly typeName: 'BookingStatus' };
                   readonly many: false;
                 };
                 readonly totalAmount: {
@@ -1020,10 +1019,9 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly method: {
-                  readonly dataType: 'pg/enum';
-                  readonly codecId: 'pg/enum@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly typeName: 'PaymentMethod' };
                   readonly many: false;
                 };
                 readonly paymentProvider: {
@@ -1040,14 +1038,13 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly status: {
-                  readonly dataType: 'pg/enum';
-                  readonly codecId: 'pg/enum@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'Pending'>;
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Pending'>;
                   };
-                  readonly typeParams: { readonly typeName: 'PaymentStatus' };
                   readonly many: false;
                 };
                 readonly transactionId: {
@@ -1058,10 +1055,9 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly type: {
-                  readonly dataType: 'pg/enum';
-                  readonly codecId: 'pg/enum@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly typeName: 'PaymentType' };
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -1513,25 +1509,23 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly role: {
-                  readonly dataType: 'pg/enum';
-                  readonly codecId: 'pg/enum@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'Player'>;
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Player'>;
                   };
-                  readonly typeParams: { readonly typeName: 'UserRole' };
                   readonly many: false;
                 };
                 readonly status: {
-                  readonly dataType: 'pg/enum';
-                  readonly codecId: 'pg/enum@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'Active'>;
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Active'>;
                   };
-                  readonly typeParams: { readonly typeName: 'UserStatus' };
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -1566,7 +1560,7 @@ type ContractBase = Omit<
             };
             readonly PaymentMethod: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['Online Payment', 'Cash'];
+              readonly values: readonly ['OnlinePayment', 'Cash'];
             };
             readonly PaymentStatus: {
               readonly kind: 'valueSet';
@@ -1809,11 +1803,7 @@ type ContractBase = Omit<
               };
               readonly status: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/enum@1';
-                  readonly typeParams: { readonly typeName: 'BookingStatus' };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly totalAmount: {
                 readonly nullable: false;
@@ -2048,11 +2038,7 @@ type ContractBase = Omit<
               };
               readonly method: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/enum@1';
-                  readonly typeParams: { readonly typeName: 'PaymentMethod' };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly paymentProvider: {
                 readonly nullable: true;
@@ -2068,11 +2054,7 @@ type ContractBase = Omit<
               };
               readonly status: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/enum@1';
-                  readonly typeParams: { readonly typeName: 'PaymentStatus' };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly transactionId: {
                 readonly nullable: true;
@@ -2084,11 +2066,7 @@ type ContractBase = Omit<
               };
               readonly type: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/enum@1';
-                  readonly typeParams: { readonly typeName: 'PaymentType' };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
@@ -2522,19 +2500,11 @@ type ContractBase = Omit<
               };
               readonly role: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/enum@1';
-                  readonly typeParams: { readonly typeName: 'UserRole' };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly status: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/enum@1';
-                  readonly typeParams: { readonly typeName: 'UserStatus' };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
@@ -2630,6 +2600,88 @@ type ContractBase = Omit<
               };
             };
           };
+        };
+        readonly enum: {
+          readonly BookingStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Pending'; readonly value: 'Pending' },
+              { readonly name: 'Confirmed'; readonly value: 'Confirmed' },
+              { readonly name: 'Completed'; readonly value: 'Completed' },
+              { readonly name: 'Cancelled'; readonly value: 'Cancelled' },
+              { readonly name: 'Expired'; readonly value: 'Expired' },
+            ];
+          };
+          readonly PaymentMethod: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'OnlinePayment'; readonly value: 'OnlinePayment' },
+              { readonly name: 'Cash'; readonly value: 'Cash' },
+            ];
+          };
+          readonly PaymentStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Pending'; readonly value: 'Pending' },
+              { readonly name: 'Paid'; readonly value: 'Paid' },
+              { readonly name: 'Failed'; readonly value: 'Failed' },
+            ];
+          };
+          readonly PaymentType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Advance'; readonly value: 'Advance' },
+              { readonly name: 'Due'; readonly value: 'Due' },
+              { readonly name: 'Refund'; readonly value: 'Refund' },
+            ];
+          };
+          readonly UserRole: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Player'; readonly value: 'Player' },
+              { readonly name: 'Staff'; readonly value: 'Staff' },
+              { readonly name: 'Admin'; readonly value: 'Admin' },
+            ];
+          };
+          readonly UserStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Active'; readonly value: 'Active' },
+              { readonly name: 'Suspended'; readonly value: 'Suspended' },
+            ];
+          };
+        };
+        readonly enumMemberTypes?: {
+          readonly BookingStatus: readonly [
+            { readonly name: 'Pending'; readonly value: 'Pending' },
+            { readonly name: 'Confirmed'; readonly value: 'Confirmed' },
+            { readonly name: 'Completed'; readonly value: 'Completed' },
+            { readonly name: 'Cancelled'; readonly value: 'Cancelled' },
+            { readonly name: 'Expired'; readonly value: 'Expired' },
+          ];
+          readonly PaymentMethod: readonly [
+            { readonly name: 'OnlinePayment'; readonly value: 'OnlinePayment' },
+            { readonly name: 'Cash'; readonly value: 'Cash' },
+          ];
+          readonly PaymentStatus: readonly [
+            { readonly name: 'Pending'; readonly value: 'Pending' },
+            { readonly name: 'Paid'; readonly value: 'Paid' },
+            { readonly name: 'Failed'; readonly value: 'Failed' },
+          ];
+          readonly PaymentType: readonly [
+            { readonly name: 'Advance'; readonly value: 'Advance' },
+            { readonly name: 'Due'; readonly value: 'Due' },
+            { readonly name: 'Refund'; readonly value: 'Refund' },
+          ];
+          readonly UserRole: readonly [
+            { readonly name: 'Player'; readonly value: 'Player' },
+            { readonly name: 'Staff'; readonly value: 'Staff' },
+            { readonly name: 'Admin'; readonly value: 'Admin' },
+          ];
+          readonly UserStatus: readonly [
+            { readonly name: 'Active'; readonly value: 'Active' },
+            { readonly name: 'Suspended'; readonly value: 'Suspended' },
+          ];
         };
       };
     };

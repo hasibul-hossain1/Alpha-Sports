@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
+import { UserRole, UserStatus } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
 import { readSession, sessionLifetimeSeconds, signSession, verifyGoogleCredential } from "./auth.tokens.js";
 import type { GoogleSignInInput, SignInInput, SignUpInput } from "./auth.validation.js";
@@ -34,7 +35,7 @@ type SignedInSession = {
 
 function findActiveUser(id: string): Promise<AuthUser | null> {
   return db.orm.public.User
-    .where((user) => and(user.id.eq(id), user.status.eq("Active"), user.deletedAt.isNull()))
+    .where((user) => and(user.id.eq(id), user.status.eq(UserStatus.Active), user.deletedAt.isNull()))
     .select(...publicUserFields)
     .first();
 }
@@ -73,7 +74,7 @@ export async function signUp(input: SignUpInput): Promise<AuthUser> {
     email: input.email,
     mobileNumber: input.mobileNumber,
     passwordHash,
-    role: "Player",
+    role: UserRole.Player,
   });
 }
 
@@ -81,7 +82,7 @@ export async function signIn(input: SignInInput): Promise<SignedInSession> {
   const user = await db.orm.public.User
     .where((account) => and(
       account.email.eq(input.email),
-      account.status.eq("Active"),
+      account.status.eq(UserStatus.Active),
       account.deletedAt.isNull(),
     ))
     .select("id", "passwordHash")
@@ -128,7 +129,7 @@ export async function signInWithGoogle(input: GoogleSignInInput): Promise<Signed
     emailVerifiedAt: new Date(),
     mobileNumber: input.mobileNumber,
     googleSubject: identity.sub,
-    role: "Player",
+    role: UserRole.Player,
   });
   return startSession(user.id);
 }
@@ -151,7 +152,7 @@ export async function linkGoogle(user: AuthUser, credential: string): Promise<Au
     .where((account) => and(
       account.id.eq(user.id),
       account.email.eq(identity.email),
-      account.status.eq("Active"),
+      account.status.eq(UserStatus.Active),
       account.deletedAt.isNull(),
       account.googleSubject.isNull(),
     ))

@@ -44,6 +44,110 @@
   "domain": {
     "namespaces": {
       "public": {
+        "enum": {
+          "BookingStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Pending",
+                "value": "Pending"
+              },
+              {
+                "name": "Confirmed",
+                "value": "Confirmed"
+              },
+              {
+                "name": "Completed",
+                "value": "Completed"
+              },
+              {
+                "name": "Cancelled",
+                "value": "Cancelled"
+              },
+              {
+                "name": "Expired",
+                "value": "Expired"
+              }
+            ]
+          },
+          "PaymentMethod": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "OnlinePayment",
+                "value": "OnlinePayment"
+              },
+              {
+                "name": "Cash",
+                "value": "Cash"
+              }
+            ]
+          },
+          "PaymentStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Pending",
+                "value": "Pending"
+              },
+              {
+                "name": "Paid",
+                "value": "Paid"
+              },
+              {
+                "name": "Failed",
+                "value": "Failed"
+              }
+            ]
+          },
+          "PaymentType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Advance",
+                "value": "Advance"
+              },
+              {
+                "name": "Due",
+                "value": "Due"
+              },
+              {
+                "name": "Refund",
+                "value": "Refund"
+              }
+            ]
+          },
+          "UserRole": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Player",
+                "value": "Player"
+              },
+              {
+                "name": "Staff",
+                "value": "Staff"
+              },
+              {
+                "name": "Admin",
+                "value": "Admin"
+              }
+            ]
+          },
+          "UserStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Active",
+                "value": "Active"
+              },
+              {
+                "name": "Suspended",
+                "value": "Suspended"
+              }
+            ]
+          }
+        },
         "models": {
           "AuthSession": {
             "fields": {
@@ -319,11 +423,14 @@
               "status": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/enum@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "typeName": "BookingStatus"
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "BookingStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "totalAmount": {
@@ -691,11 +798,14 @@
               "method": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/enum@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "typeName": "PaymentMethod"
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMethod",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "paymentProvider": {
@@ -718,11 +828,14 @@
               "status": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/enum@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "typeName": "PaymentStatus"
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "transactionId": {
@@ -738,11 +851,14 @@
               "type": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/enum@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "typeName": "PaymentType"
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentType",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "updatedAt": {
@@ -1406,21 +1522,27 @@
               "role": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/enum@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "typeName": "UserRole"
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "UserRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "status": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/enum@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "typeName": "UserStatus"
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "UserStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "updatedAt": {
@@ -1580,62 +1702,6 @@
     "namespaces": {
       "public": {
         "entries": {
-          "native_enum": {
-            "BookingStatus": {
-              "kind": "postgres-enum",
-              "members": [
-                "Pending",
-                "Confirmed",
-                "Completed",
-                "Cancelled",
-                "Expired"
-              ],
-              "typeName": "BookingStatus"
-            },
-            "PaymentMethod": {
-              "kind": "postgres-enum",
-              "members": [
-                "Online Payment",
-                "Cash"
-              ],
-              "typeName": "PaymentMethod"
-            },
-            "PaymentStatus": {
-              "kind": "postgres-enum",
-              "members": [
-                "Pending",
-                "Paid",
-                "Failed"
-              ],
-              "typeName": "PaymentStatus"
-            },
-            "PaymentType": {
-              "kind": "postgres-enum",
-              "members": [
-                "Advance",
-                "Due",
-                "Refund"
-              ],
-              "typeName": "PaymentType"
-            },
-            "UserRole": {
-              "kind": "postgres-enum",
-              "members": [
-                "Player",
-                "Staff",
-                "Admin"
-              ],
-              "typeName": "UserRole"
-            },
-            "UserStatus": {
-              "kind": "postgres-enum",
-              "members": [
-                "Active",
-                "Suspended"
-              ],
-              "typeName": "UserStatus"
-            }
-          },
           "table": {
             "AuthSession": {
               "columns": {
@@ -1825,6 +1891,11 @@
             "Booking": {
               "checks": [
                 {
+                  "expression": "\"status\" IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Expired')",
+                  "name": "Booking_status_check_7f3f3ebd",
+                  "prefix": "Booking_status_check"
+                },
+                {
                   "expression": "\"totalAmount\" >= 0",
                   "name": "booking_amount_valid_a0230a06",
                   "prefix": "booking_amount_valid"
@@ -1914,16 +1985,13 @@
                   }
                 },
                 "status": {
-                  "codecId": "pg/enum@1",
-                  "dataType": "pg/enum",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "default": {
                     "kind": "literal",
                     "value": "Pending"
                   },
                   "nullable": false,
-                  "typeParams": {
-                    "typeName": "BookingStatus"
-                  },
                   "valueSet": {
                     "entityKind": "valueSet",
                     "entityName": "BookingStatus",
@@ -2208,6 +2276,21 @@
             "Payment": {
               "checks": [
                 {
+                  "expression": "\"method\" IN ('OnlinePayment', 'Cash')",
+                  "name": "Payment_method_check_7114bb2c",
+                  "prefix": "Payment_method_check"
+                },
+                {
+                  "expression": "\"status\" IN ('Pending', 'Paid', 'Failed')",
+                  "name": "Payment_status_check_d6cc8c07",
+                  "prefix": "Payment_status_check"
+                },
+                {
+                  "expression": "\"type\" IN ('Advance', 'Due', 'Refund')",
+                  "name": "Payment_type_check_dab4d555",
+                  "prefix": "Payment_type_check"
+                },
+                {
                   "expression": "amount > 0",
                   "name": "payment_amount_valid_2612d8b9",
                   "prefix": "payment_amount_valid"
@@ -2242,12 +2325,9 @@
                   "nullable": false
                 },
                 "method": {
-                  "codecId": "pg/enum@1",
-                  "dataType": "pg/enum",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false,
-                  "typeParams": {
-                    "typeName": "PaymentMethod"
-                  },
                   "valueSet": {
                     "entityKind": "valueSet",
                     "entityName": "PaymentMethod",
@@ -2269,16 +2349,13 @@
                   "nullable": true
                 },
                 "status": {
-                  "codecId": "pg/enum@1",
-                  "dataType": "pg/enum",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "default": {
                     "kind": "literal",
                     "value": "Pending"
                   },
                   "nullable": false,
-                  "typeParams": {
-                    "typeName": "PaymentStatus"
-                  },
                   "valueSet": {
                     "entityKind": "valueSet",
                     "entityName": "PaymentStatus",
@@ -2295,12 +2372,9 @@
                   }
                 },
                 "type": {
-                  "codecId": "pg/enum@1",
-                  "dataType": "pg/enum",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false,
-                  "typeParams": {
-                    "typeName": "PaymentType"
-                  },
                   "valueSet": {
                     "entityKind": "valueSet",
                     "entityName": "PaymentType",
@@ -2825,6 +2899,18 @@
               ]
             },
             "User": {
+              "checks": [
+                {
+                  "expression": "\"role\" IN ('Player', 'Staff', 'Admin')",
+                  "name": "User_role_check_7cabe6ca",
+                  "prefix": "User_role_check"
+                },
+                {
+                  "expression": "\"status\" IN ('Active', 'Suspended')",
+                  "name": "User_status_check_ba4e772b",
+                  "prefix": "User_status_check"
+                }
+              ],
               "columns": {
                 "avatarUrl": {
                   "codecId": "sql/varchar@1",
@@ -2908,16 +2994,13 @@
                   }
                 },
                 "role": {
-                  "codecId": "pg/enum@1",
-                  "dataType": "pg/enum",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "default": {
                     "kind": "literal",
                     "value": "Player"
                   },
                   "nullable": false,
-                  "typeParams": {
-                    "typeName": "UserRole"
-                  },
                   "valueSet": {
                     "entityKind": "valueSet",
                     "entityName": "UserRole",
@@ -2926,16 +3009,13 @@
                   }
                 },
                 "status": {
-                  "codecId": "pg/enum@1",
-                  "dataType": "pg/enum",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "default": {
                     "kind": "literal",
                     "value": "Active"
                   },
                   "nullable": false,
-                  "typeParams": {
-                    "typeName": "UserStatus"
-                  },
                   "valueSet": {
                     "entityKind": "valueSet",
                     "entityName": "UserStatus",
@@ -2996,7 +3076,7 @@
             "PaymentMethod": {
               "kind": "valueSet",
               "values": [
-                "Online Payment",
+                "OnlinePayment",
                 "Cash"
               ]
             },
@@ -3037,7 +3117,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a8653d32979bcac9888c66eb23c3bd6e9e3f528f205857da20e43f8cafaa2952"
+    "storageHash": "e509c798cba8cedb7c89dcb8610afb73dab5f35a8c6996792c44a9294ff24485"
   },
   "execution": {
     "executionHash": "7c5a9a1a5ea77b530e88913abebd901946203848b83ab80b90aa5e87669ee8b6",
