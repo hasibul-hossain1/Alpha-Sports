@@ -41,7 +41,7 @@ Permissions (**Default**, except slot and sport management, which is Decided):
 | Create a booking for a phone or walk-in customer | No | Yes | Yes |
 | View all bookings, record cash payment | No | Yes | Yes |
 | Create, edit, deactivate slots, including price | No | Yes | Yes |
-| Create, edit, deactivate sports | No | Yes | Yes |
+| Create, edit, deactivate, delete sports | No | Yes | Yes |
 | Block time (`BlockedSlot`) | No | Yes | Yes |
 | Manage special-day pricing (`PricingRule`) | No | No | Yes |
 | Issue refunds, view full revenue reports | No | No | Yes |
@@ -114,7 +114,7 @@ enum BookingStatus {
 }
 
 enum PaymentMethod {
-  OnlinePayment @map("Online Payment")
+  OnlinePayment
   Cash
 }
 
@@ -173,6 +173,7 @@ model Sport {
   createdById String?  @db.Uuid
   createdAt   DateTime @default(now()) @db.Timestamptz
   updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz
+  deletedAt   DateTime? @db.Timestamptz // null = not deleted
 
   createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   bookings  Booking[]
@@ -299,13 +300,15 @@ Notes:
 
 - `daysOfWeek` is nullable in the diagram. Prisma does not support nullable lists, so an **empty array means every day**.
 - Prisma returns `@db.Time` as a `DateTime` on 1970-01-01 in UTC. Treat it as a Dhaka wall-clock time: read it with `getUTCHours()` and `getUTCMinutes()`, and do not timezone-convert it.
-- This syntax targets Prisma 6. Prisma 7 moves the datasource URL to `prisma.config.ts` and changes the generator. Check the project's version first.
+- The project uses Prisma 8. The block above is a reference in Prisma 6 syntax. The working schema is `backend/src/prisma/contract.prisma`, and it wins if the two differ.
+- Enums are plain `enum` blocks, stored as `text` with a `CHECK` constraint rather than as native PostgreSQL enum types. In backend code, import them from `backend/src/prisma/enums.ts`, for example `UserRole.Staff`.
+- After a schema change, run these in `backend/`: `pnpm run contract:emit`, `pnpm run migration:plan`, review the new migration, then `pnpm run db:migrate`.
 
 ---
 
 ## 5. Constraints to add by raw SQL
 
-Prisma cannot express these. Create the migration with `prisma migrate dev --create-only`, then append:
+These are already in the database. The `CHECK` constraints are declared in `contract.prisma`. Prisma cannot express `booking_no_overlap`, so it exists only in the migrations. A migration that changes a column it uses, such as `Booking.status`, must drop it and add it back. The SQL for reference:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
@@ -387,7 +390,7 @@ Client sends: business date, `slotId`, `sportId`, and customer name and phone wh
 In one database transaction:
 
 1. Lock the `Field` row with `SELECT ... FOR UPDATE`. Creating a `BlockedSlot` must take the same lock, because the exclusion constraint does not cover blocked time.
-2. Check that the slot and sport exist and are active, and the start is in the future.
+2. Check that the slot and sport exist and are active, the sport is not deleted (`deletedAt` is null), and the start is in the future.
 3. Set overlapping `Pending` bookings whose `expiresAt` has passed to `Expired`. Otherwise the constraint still counts them.
 4. Reject if a `BlockedSlot` overlaps.
 5. Calculate the price.
@@ -425,7 +428,9 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 
 ## 10. Admin rules
 
-- **Do not hard-delete** slots or sports. Set `isActive = false`, since old bookings reference them.
+- **Do not hard-delete** slots or sports, since old bookings reference them.
+  - **Slots:** set `isActive = false`.
+  - **Sports (Decided):** set `isActive = false` to hide a sport from customers for a while. Deleting a sport sets `deletedAt`, which also hides it from the management list. Adding a sport with the same name as a deleted one restores the old row with the new details, so its bookings stay linked.
 - **Editing a slot** affects only new bookings. Warn staff when the slot has upcoming bookings.
 - A slot must fit inside `Field.openTime`-`closeTime`. Validate this on create and edit.
 - **Blocking time** that overlaps an active booking must show a warning listing those bookings.
