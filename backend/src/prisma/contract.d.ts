@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'50af7078afcb0f062b0e08017025761e1afb1fcdd931007429f87a293c7507bd'>;
+  StorageHashBase<'a8653d32979bcac9888c66eb23c3bd6e9e3f528f205857da20e43f8cafaa2952'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0451a0a9ccb3b38b8a5441c97db1de9d71cdf1b20405ba07608c5ab749907d54'>;
+  ExecutionHashBase<'7c5a9a1a5ea77b530e88913abebd901946203848b83ab80b90aa5e87669ee8b6'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -392,6 +392,14 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_AuthSession = {
+    createdAt: FieldOutputTypes['public']['AuthSession']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['AuthSession']['expiresAt'];
+    id: FieldOutputTypes['public']['AuthSession']['id'];
+    userId: FieldOutputTypes['public']['AuthSession']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_BlockedSlot = {
     createdAt: FieldOutputTypes['public']['BlockedSlot']['createdAt'];
     endAt: FieldOutputTypes['public']['BlockedSlot']['endAt'];
@@ -507,6 +515,7 @@ export namespace Models {
     deletedAt: FieldOutputTypes['public']['User']['deletedAt'];
     email: FieldOutputTypes['public']['User']['email'];
     emailVerifiedAt: FieldOutputTypes['public']['User']['emailVerifiedAt'];
+    googleSubject: FieldOutputTypes['public']['User']['googleSubject'];
     id: FieldOutputTypes['public']['User']['id'];
     mobileNumber: FieldOutputTypes['public']['User']['mobileNumber'];
     name: FieldOutputTypes['public']['User']['name'];
@@ -514,18 +523,25 @@ export namespace Models {
     role: FieldOutputTypes['public']['User']['role'];
     status: FieldOutputTypes['public']['User']['status'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
+    authSessions: public_AuthSession[];
     bookings: public_Booking[];
     createdBookings: public_Booking[];
     createdSlots: public_Slot[];
     createdSports: public_Sport[];
     receivedPayments: public_Payment[];
     readonly [RelationKeys]?:
-      'bookings' | 'createdBookings' | 'createdSlots' | 'createdSports' | 'receivedPayments';
+      | 'authSessions'
+      | 'bookings'
+      | 'createdBookings'
+      | 'createdSlots'
+      | 'createdSports'
+      | 'receivedPayments';
   };
 }
 
 export declare const models: {
   public: {
+    AuthSession: Models.public_AuthSession;
     BlockedSlot: Models.public_BlockedSlot;
     Booking: Models.public_Booking;
     Field: Models.public_Field;
@@ -555,6 +571,67 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly AuthSession: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'AuthSession_userId_expiresAt_idx_9721b56d';
+                  readonly prefix: 'AuthSession_userId_expiresAt_idx';
+                  readonly columns: readonly ['userId', 'expiresAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuthSession_userId_idx_a489d58a';
+                  readonly prefix: 'AuthSession_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AuthSession';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly BlockedSlot: {
               columns: {
                 readonly createdAt: {
@@ -1401,6 +1478,13 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly googleSubject: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1424,7 +1508,7 @@ type ContractBase = Omit<
                 readonly passwordHash: {
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly typeParams: { readonly length: 255 };
                   readonly many: false;
                 };
@@ -1462,6 +1546,7 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [
                 { readonly columns: readonly ['email'] },
+                { readonly columns: readonly ['googleSubject'] },
                 { readonly columns: readonly ['mobileNumber'] },
               ];
               indexes: readonly [];
@@ -1510,6 +1595,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly AuthSession: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AuthSession';
+    };
     readonly BlockedSlot: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'BlockedSlot';
@@ -1529,6 +1618,55 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly AuthSession: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'AuthSession';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly BlockedSlot: {
             readonly fields: {
               readonly createdAt: {
@@ -2346,6 +2484,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly googleSubject: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -2367,7 +2513,7 @@ type ContractBase = Omit<
                 };
               };
               readonly passwordHash: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'sql/varchar@1';
@@ -2400,6 +2546,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly authSessions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AuthSession';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly bookings: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2462,6 +2619,7 @@ type ContractBase = Omit<
                 readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly email: { readonly column: 'email' };
                 readonly emailVerifiedAt: { readonly column: 'emailVerifiedAt' };
+                readonly googleSubject: { readonly column: 'googleSubject' };
                 readonly id: { readonly column: 'id' };
                 readonly mobileNumber: { readonly column: 'mobileNumber' };
                 readonly name: { readonly column: 'name' };
@@ -2503,6 +2661,14 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'AuthSession';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {

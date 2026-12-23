@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
+    "AuthSession": {
+      "model": "AuthSession",
+      "namespace": "public"
+    },
     "BlockedSlot": {
       "model": "BlockedSlot",
       "namespace": "public"
@@ -41,6 +45,80 @@
     "namespaces": {
       "public": {
         "models": {
+          "AuthSession": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AuthSession"
+            }
+          },
           "BlockedSlot": {
             "fields": {
               "createdAt": {
@@ -1278,6 +1356,16 @@
                   }
                 }
               },
+              "googleSubject": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1306,7 +1394,7 @@
                 }
               },
               "passwordHash": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "sql/varchar@1",
                   "kind": "scalar",
@@ -1347,6 +1435,21 @@
               }
             },
             "relations": {
+              "authSessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "AuthSession",
+                  "namespace": "public"
+                }
+              },
               "bookings": {
                 "cardinality": "1:N",
                 "on": {
@@ -1440,6 +1543,9 @@
                 "emailVerifiedAt": {
                   "column": "emailVerifiedAt"
                 },
+                "googleSubject": {
+                  "column": "googleSubject"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -1531,6 +1637,87 @@
             }
           },
           "table": {
+            "AuthSession": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "AuthSession_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuthSession"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId",
+                    "expiresAt"
+                  ],
+                  "name": "AuthSession_userId_expiresAt_idx_9721b56d",
+                  "prefix": "AuthSession_userId_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "AuthSession_userId_idx_a489d58a",
+                  "prefix": "AuthSession_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "BlockedSlot": {
               "checks": [
                 {
@@ -2683,6 +2870,14 @@
                     "precision": 3
                   }
                 },
+                "googleSubject": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -2707,7 +2902,7 @@
                 "passwordHash": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
-                  "nullable": false,
+                  "nullable": true,
                   "typeParams": {
                     "length": 255
                   }
@@ -2776,6 +2971,11 @@
                 },
                 {
                   "columns": [
+                    "googleSubject"
+                  ]
+                },
+                {
+                  "columns": [
                     "mobileNumber"
                   ]
                 }
@@ -2837,12 +3037,23 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "50af7078afcb0f062b0e08017025761e1afb1fcdd931007429f87a293c7507bd"
+    "storageHash": "a8653d32979bcac9888c66eb23c3bd6e9e3f528f205857da20e43f8cafaa2952"
   },
   "execution": {
-    "executionHash": "0451a0a9ccb3b38b8a5441c97db1de9d71cdf1b20405ba07608c5ab749907d54",
+    "executionHash": "7c5a9a1a5ea77b530e88913abebd901946203848b83ab80b90aa5e87669ee8b6",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AuthSession",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv4",

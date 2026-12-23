@@ -15,6 +15,6 @@ Set `JWT_SECRET` and, for Google routes, `GOOGLE_CLIENT_ID` using [the environme
 
 Send the access token in the `Authorization: Bearer <token>` header. A browser client can keep the token in memory for the active page session. The API stores the JWT's session ID, account ID, and expiry in PostgreSQL, which lets sign-out revoke one session without signing the user out on every device. Auth responses use `Cache-Control: no-store`.
 
-Passwords must have at least 15 characters and fit bcrypt's 72-byte input limit. Mobile numbers use E.164 format. Bangladeshi mobile numbers entered as `01XXXXXXXXX` are normalized to `+8801XXXXXXXXX`. Providing a number does not verify ownership of it.
+Passwords must have at least 8 characters and fit bcrypt's 72-byte input limit. Mobile numbers use E.164 format. Bangladeshi mobile numbers entered as `01XXXXXXXXX` are normalized to `+8801XXXXXXXXX`. Providing a number does not verify ownership of it.
 
 For Google sign-in, POST the ID token from the Google Identity Services JavaScript callback. Existing Google sessions identify the account by Google's stable subject ID. Gmail and Google Workspace accounts can register directly. An existing Alpha Sports account must sign in first and then link the Google account with the same email address.

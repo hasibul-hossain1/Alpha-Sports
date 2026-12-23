@@ -22,8 +22,8 @@ export const signUpSchema = z.strictObject({
   name,
   email: emailSchema,
   mobileNumber,
-  password: password.refine((value) => [...value].length >= 15, {
-    message: "Password must be at least 15 characters.",
+  password: password.refine((value) => [...value].length >= 8, {
+    message: "Password must be at least 8 characters.",
   }),
 });
 
