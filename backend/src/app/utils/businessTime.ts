@@ -40,3 +40,7 @@ export function getSlotPeriod(businessDate: string, slot: Hours, openTime: strin
 export function getDhakaDate(date: Date): string {
   return new Date(date.getTime() + dhakaOffsetMs).toISOString().slice(0, 10);
 }
+
+export function getBusinessDate(date: Date, openTime: string): string {
+  return getDhakaDate(new Date(date.getTime() - toMinutes(openTime) * minuteMs));
+}

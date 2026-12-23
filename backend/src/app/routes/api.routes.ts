@@ -6,6 +6,7 @@ import { fieldRouter } from "../modules/field/field.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
 import { paymentRouter } from "../modules/payment/payment.routes.js";
 import { pricingRuleRouter } from "../modules/pricingRule/pricingRule.routes.js";
+import { reportRouter } from "../modules/report/report.routes.js";
 import { slotRouter } from "../modules/slot/slot.routes.js";
 import { sportRouter } from "../modules/sport/sport.routes.js";
 import { userRouter } from "../modules/user/user.routes.js";
@@ -25,6 +26,7 @@ const routeMounts: RouteMount[] = [
   { path: "/health", router: healthRouter },
   { path: "/payments", router: paymentRouter },
   { path: "/pricing-rules", router: pricingRuleRouter },
+  { path: "/reports", router: reportRouter },
   { path: "/slots", router: slotRouter },
   { path: "/sports", router: sportRouter },
   { path: "/users", router: userRouter },
