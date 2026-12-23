@@ -389,7 +389,7 @@ Client sends: business date, `slotId`, `sportId`, and customer name and phone wh
 
 In one database transaction:
 
-1. Lock the `Field` row with `SELECT ... FOR UPDATE`. Creating a `BlockedSlot` must take the same lock, because the exclusion constraint does not cover blocked time.
+1. Lock the `Field` row with `SELECT ... FOR NO KEY UPDATE` (`forNoKeyUpdate()` in Prisma 8). Creating a `BlockedSlot` must take the same lock, because the exclusion constraint does not cover blocked time.
 2. Check that the slot and sport exist and are active, the sport is not deleted (`deletedAt` is null), and the start is in the future.
 3. Set overlapping `Pending` bookings whose `expiresAt` has passed to `Expired`. Otherwise the constraint still counts them.
 4. Reject if a `BlockedSlot` overlaps.
@@ -397,9 +397,11 @@ In one database transaction:
 6. Insert the booking as `Pending` with `expiresAt` (Default: 10 minutes).
 7. If `booking_no_overlap` is violated (Postgres error `23P01`), return HTTP 409 "slot already booked".
 
+**Booking window (Decided):** customers can book from today up to 7 days ahead, counted in Dhaka dates. Staff and admin have no limit.
+
 One booking is one slot. A customer taking two slots gets two booking rows.
 
-Staff booking for a phone customer: `userId` is null, `createdById` is the staff member, and name and phone are required. Default: staff may confirm it immediately with `expiresAt` null.
+Staff booking for a phone customer: `userId` is null, `createdById` is the staff member, and name and phone are required. Default: it is confirmed immediately with `expiresAt` null.
 
 ### Status transitions
 
@@ -409,6 +411,8 @@ Staff booking for a phone customer: `userId` is null, `createdById` is the staff
 | `Pending` | `Expired` | `expiresAt` passed without payment |
 | `Pending`, `Confirmed` | `Cancelled` | Cancelled by customer or staff |
 | `Confirmed` | `Completed` | The game has finished |
+
+**Cancellation (Decided):** a customer can cancel their own booking until 24 hours before it starts. Staff and admin can cancel at any time.
 
 Reject all other transitions. Run a job every minute to expire old `Pending` bookings.
 
@@ -445,9 +449,9 @@ Ask the owner before building the affected part.
 
 1. **Do prices differ by sport?** If yes, add a nullable `sportId` to `PricingRule` (null = all sports).
 2. How much advance is required to confirm a booking?
-3. What are the cancellation and refund rules?
+3. What are the refund rules? (Cancellation is decided, see section 8.)
 4. Which online payment provider will be used?
-5. How far ahead can customers book?
+5. Decided: customers can book up to 7 days ahead. See section 8.
 6. What are the real opening hours, slots and prices? The figures in this file are examples.
 7. Which backend and frontend frameworks? Only Prisma and PostgreSQL are settled.
 

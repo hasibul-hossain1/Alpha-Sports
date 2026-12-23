@@ -2,17 +2,8 @@ import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { AppError } from "../errors/AppError.js";
+import { hasSqlState } from "../utils/hasSqlState.js";
 import { sendResponse } from "../utils/sendResponse.js";
-
-function isUniqueViolation(error: unknown): boolean {
-  for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {
-    if (("sqlState" in cause && cause.sqlState === "23505") ||
-        ("code" in cause && cause.code === "23505")) {
-      return true;
-    }
-  }
-  return false;
-}
 
 function toAppError(error: unknown) {
   if (error instanceof AppError) {
@@ -26,7 +17,7 @@ function toAppError(error: unknown) {
       return new AppError(StatusCodes.REQUEST_TOO_LONG, "BODY_TOO_LARGE", "The request body is too large.");
     }
   }
-  if (isUniqueViolation(error)) {
+  if (hasSqlState(error, "23505")) {
     return new AppError(StatusCodes.CONFLICT, "CONFLICT", "A record with these details already exists.");
   }
 

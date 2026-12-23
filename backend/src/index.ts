@@ -1,6 +1,7 @@
 import "dotenv/config";
 import type { Server } from "node:http";
 import { app } from "./app/app.js";
+import { expireStaleBookings } from "./app/modules/booking/booking.service.js";
 
 async function bootstrap(): Promise<void> {
   const configuredPort = process.env.PORT ?? "5000";
@@ -20,6 +21,12 @@ async function bootstrap(): Promise<void> {
       resolve(listener);
     });
   });
+
+  setInterval(() => {
+    void expireStaleBookings().catch((error: unknown) => {
+      console.error("Expiring bookings failed", error instanceof Error ? error.name : "UnknownError");
+    });
+  }, 60 * 1000);
 
   const address = server.address();
   const listeningPort = typeof address === "object" && address ? address.port : port;

@@ -10,7 +10,7 @@ const password = z
     message: "Password must be at most 72 bytes.",
   });
 
-const mobileNumber = z
+export const mobileNumberSchema = z
   .string()
   .trim()
   .transform((value) => (/^01[3-9]\d{8}$/.test(value) ? `+88${value}` : value))
@@ -21,7 +21,7 @@ const googleCredential = z.string().min(1).max(8192);
 export const signUpSchema = z.strictObject({
   name,
   email: emailSchema,
-  mobileNumber,
+  mobileNumber: mobileNumberSchema,
   password: password.refine((value) => [...value].length >= 8, {
     message: "Password must be at least 8 characters.",
   }),
@@ -34,7 +34,7 @@ export const signInSchema = z.strictObject({
 
 export const googleSignInSchema = z.strictObject({
   credential: googleCredential,
-  mobileNumber: mobileNumber.optional(),
+  mobileNumber: mobileNumberSchema.optional(),
 });
 
 export const googleLinkSchema = z.strictObject({

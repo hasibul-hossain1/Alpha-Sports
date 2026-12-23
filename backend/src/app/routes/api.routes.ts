@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authRouter } from "../modules/auth/auth.routes.js";
+import { bookingRouter } from "../modules/booking/booking.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
 import { pricingRuleRouter } from "../modules/pricingRule/pricingRule.routes.js";
 import { slotRouter } from "../modules/slot/slot.routes.js";
@@ -14,6 +15,7 @@ export const apiRouter: Router = Router();
 
 const routeMounts: RouteMount[] = [
   { path: "/auth", router: authRouter },
+  { path: "/bookings", router: bookingRouter },
   { path: "/health", router: healthRouter },
   { path: "/pricing-rules", router: pricingRuleRouter },
   { path: "/slots", router: slotRouter },

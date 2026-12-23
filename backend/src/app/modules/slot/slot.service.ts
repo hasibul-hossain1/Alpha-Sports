@@ -4,30 +4,19 @@ import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { BookingStatus } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
+import { durationInMinutes, minutesAfterOpening } from "../../utils/businessTime.js";
 import type { CreateSlotInput, UpdateSlotInput } from "./slot.validation.js";
 
 const slotFields = ["id", "name", "startTime", "endTime", "price", "isActive"] as const;
 type Slot = Pick<Models.public_Slot, (typeof slotFields)[number]>;
 type ManagedSlot = Slot & { upcomingBookings: number };
 
-const minutesPerDay = 24 * 60;
-
-function toMinutes(time: string): number {
-  return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-}
-
 // PostgreSQL returns HH:MM:SS. The API reads and writes HH:MM.
 function formatSlot<T extends Slot>(slot: T): T {
   return { ...slot, startTime: slot.startTime.slice(0, 5), endTime: slot.endTime.slice(0, 5) };
 }
 
-// An end at or before its start is on the next day.
-function durationInMinutes(startTime: string, endTime: string): number {
-  const difference = toMinutes(endTime) - toMinutes(startTime);
-  return difference > 0 ? difference : difference + minutesPerDay;
-}
-
-async function getField() {
+export async function getField() {
   const field = await db.orm.public.Field.select("id", "openTime", "closeTime").first();
   if (!field) {
     throw new AppError(StatusCodes.CONFLICT, "FIELD_NOT_CONFIGURED", "Set up the field before managing slots.");
@@ -39,9 +28,8 @@ function assertWithinOpeningHours(
   slot: Pick<Slot, "startTime" | "endTime">,
   field: { openTime: string; closeTime: string },
 ): void {
-  const startAfterOpening =
-    (toMinutes(slot.startTime) - toMinutes(field.openTime) + minutesPerDay) % minutesPerDay;
-  const endAfterOpening = startAfterOpening + durationInMinutes(slot.startTime, slot.endTime);
+  const endAfterOpening =
+    minutesAfterOpening(slot.startTime, field.openTime) + durationInMinutes(slot.startTime, slot.endTime);
 
   if (endAfterOpening > durationInMinutes(field.openTime, field.closeTime)) {
     throw new AppError(
