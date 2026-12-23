@@ -28,3 +28,17 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Synced Prisma agent skills
+/.agents/skills/prisma-8/
+/.agents/skills/prisma-composer-core-concepts/
+/.agents/skills/prisma-platform-core-concepts/
+/.claude/skills/prisma-8/
+/.claude/skills/prisma-composer-core-concepts/
+/.claude/skills/prisma-platform-core-concepts/
+/.cursor/skills/prisma-8/
+/.cursor/skills/prisma-composer-core-concepts/
+/.cursor/skills/prisma-platform-core-concepts/
+/.devin/skills/prisma-8/
+/.devin/skills/prisma-composer-core-concepts/
+/.devin/skills/prisma-platform-core-concepts/
