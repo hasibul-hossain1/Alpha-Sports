@@ -11,4 +11,5 @@ const manageSlots = requireRole(UserRole.Staff, UserRole.Admin);
 slotRouter.get("/", slotController.listSlots);
 slotRouter.get("/manage", authMiddleware, manageSlots, slotController.listSlotsForManagement);
 slotRouter.post("/", authMiddleware, manageSlots, slotController.createSlot);
+slotRouter.post("/generate", authMiddleware, manageSlots, slotController.generateSlots);
 slotRouter.patch("/:slotId", authMiddleware, manageSlots, slotController.updateSlot);

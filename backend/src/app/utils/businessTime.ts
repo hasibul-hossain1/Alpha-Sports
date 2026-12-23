@@ -12,6 +12,11 @@ function toMinutes(time: string): number {
   return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 }
 
+export function addMinutes(time: string, minutes: number): string {
+  const total = (toMinutes(time) + minutes) % minutesPerDay;
+  return [Math.floor(total / 60), total % 60].map((part) => String(part).padStart(2, "0")).join(":");
+}
+
 // An end at or before its start is on the next day.
 export function durationInMinutes(startTime: string, endTime: string): number {
   const difference = toMinutes(endTime) - toMinutes(startTime);

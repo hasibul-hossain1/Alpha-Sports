@@ -4,8 +4,8 @@ import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { BookingStatus } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
-import { durationInMinutes, minutesAfterOpening } from "../../utils/businessTime.js";
-import type { CreateSlotInput, UpdateSlotInput } from "./slot.validation.js";
+import { addMinutes, durationInMinutes, minutesAfterOpening } from "../../utils/businessTime.js";
+import type { CreateSlotInput, GenerateSlotsInput, UpdateSlotInput } from "./slot.validation.js";
 
 const slotFields = ["id", "name", "startTime", "endTime", "price", "isActive"] as const;
 type Slot = Pick<Models.public_Slot, (typeof slotFields)[number]>;
@@ -86,6 +86,42 @@ export async function createSlot(input: CreateSlotInput, createdById: string): P
     createdById,
   });
   return formatSlot(slot);
+}
+
+export async function generateSlots(
+  input: GenerateSlotsInput,
+  createdById: string,
+): Promise<{ slots: Slot[]; skipped: number; unusedMinutes: number }> {
+  const { startTime, endTime, slotMinutes, price } = input;
+  const field = await getField();
+  assertWithinOpeningHours(input, field);
+
+  const totalMinutes = durationInMinutes(startTime, endTime);
+  const count = Math.floor(totalMinutes / slotMinutes);
+  if (count === 0) {
+    throw new AppError(StatusCodes.BAD_REQUEST, "SLOT_TOO_LONG", "No slot of this length fits between these times.");
+  }
+  const periods = Array.from({ length: count }, (_, index) => ({
+    startTime: addMinutes(startTime, index * slotMinutes),
+    endTime: addMinutes(startTime, (index + 1) * slotMinutes),
+  }));
+
+  return db.transaction(async (tx) => {
+    // The lock stops a repeated request from creating every slot twice.
+    await tx.orm.public.Field.where({ id: field.id }).select("id").forNoKeyUpdate().first();
+    const active = await tx.orm.public.Slot.where({ isActive: true }).select("startTime", "endTime").all();
+    const existing = new Set(active.map((slot) => `${slot.startTime.slice(0, 5)}-${slot.endTime.slice(0, 5)}`));
+    const missing = periods.filter((period) => !existing.has(`${period.startTime}-${period.endTime}`));
+
+    const slots = missing.length === 0 ? [] : await tx.orm.public.Slot
+      .select(...slotFields)
+      .createAll(missing.map((period) => ({ ...period, fieldId: field.id, name: null, price, createdById })));
+    return {
+      slots: slots.map(formatSlot),
+      skipped: periods.length - missing.length,
+      unusedMinutes: totalMinutes - count * slotMinutes,
+    };
+  });
 }
 
 export async function updateSlot(id: string, input: UpdateSlotInput): Promise<Slot> {

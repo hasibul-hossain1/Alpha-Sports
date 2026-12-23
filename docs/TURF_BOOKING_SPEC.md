@@ -49,7 +49,7 @@ Permissions (**Default**, except slot and sport management, which is Decided):
 
 **Security:** public signup must never accept `role` from the request. Always create `Player`. Only an Admin can change roles.
 
-**Authentication (Decided):** support email/password and Google sign-in. Require a mobile number when creating an account. Link Google to an existing account only after the user signs in to that account. The API uses JWT bearer tokens and keeps a revocable session record for each token.
+**Authentication (Decided):** support email/password and Google sign-in. Require a mobile number when creating an account. Link Google to an existing account only after the user signs in to that account. The API uses JWT bearer tokens and keeps a revocable session record for each token. Verification and password reset emails are sent with Resend. Default: users can sign in and book before verifying their email.
 
 ---
 
@@ -443,7 +443,7 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 - **Editing a slot** affects only new bookings. Warn staff when the slot has upcoming bookings.
 - A slot must fit inside `Field.openTime`-`closeTime`. Validate this on create and edit.
 - **Blocking time** that overlaps an active booking must show a warning listing those bookings.
-- **Auto-generate slots** (Default): staff enter start, end, length and price, and the system creates the rows. For example 06:00-00:00 at 90 minutes gives 12 slots. No schema change is needed.
+- **Auto-generate slots** (Default): staff enter start, end, length and price, and the system creates the rows. For example 06:00-00:00 at 90 minutes gives 12 slots. Active slots with the same start and end are skipped, and time too short for a full slot is left unused. No schema change is needed.
 - **Price preview** (Default): choose a date and see each slot's final price.
 
 ---

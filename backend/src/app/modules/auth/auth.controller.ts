@@ -3,7 +3,15 @@ import type { AuthHandler, AuthLocals } from "../../middleware/authMiddleware.js
 import { catchAsync, type ApiHandler } from "../../utils/catchAsync.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import * as authService from "./auth.service.js";
-import { googleLinkSchema, googleSignInSchema, signInSchema, signUpSchema } from "./auth.validation.js";
+import {
+  forgotPasswordSchema,
+  googleLinkSchema,
+  googleSignInSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+  verifyEmailSchema,
+} from "./auth.validation.js";
 
 export const signUp: ApiHandler = catchAsync(async (req, res) => {
   const user = await authService.signUp(signUpSchema.parse(req.body));
@@ -61,6 +69,48 @@ export const signOut: ApiHandler = catchAsync(async (req, res) => {
     statusCode: StatusCodes.OK,
     success: true,
     message: "Signed out.",
+    data: null,
+  });
+});
+
+export const verifyEmail: ApiHandler = catchAsync(async (req, res) => {
+  const { token } = verifyEmailSchema.parse(req.body);
+  await authService.verifyEmail(token);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Email verified.",
+    data: null,
+  });
+});
+
+export const resendVerificationEmail: AuthHandler = catchAsync<AuthLocals>(async (_req, res) => {
+  await authService.resendVerificationEmail(res.locals.authUser);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Verification email sent.",
+    data: null,
+  });
+});
+
+export const forgotPassword: ApiHandler = catchAsync(async (req, res) => {
+  const { email } = forgotPasswordSchema.parse(req.body);
+  authService.requestPasswordReset(email);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "If the account exists, a reset link has been sent.",
+    data: null,
+  });
+});
+
+export const resetPassword: ApiHandler = catchAsync(async (req, res) => {
+  await authService.resetPassword(resetPasswordSchema.parse(req.body));
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Password changed. Sign in with the new password.",
     data: null,
   });
 });

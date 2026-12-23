@@ -9,9 +9,15 @@ All paths below start with `/api/v1/auth`. Send request bodies as JSON. Every re
 | `POST /google` | Google Identity Services `credential`, plus `mobileNumber` when creating an account | Same fields as password sign-in |
 | `POST /google/link` | `credential` and a valid bearer token | `200` with the updated profile |
 | `GET /me` | Valid bearer token | `200` with `user` |
+| `POST /verify-email` | `token` from the emailed link | `200` with `data: null` |
+| `POST /verify-email/resend` | Valid bearer token | `200` with `data: null` after the email is sent |
+| `POST /forgot-password` | `email` | `200` with `data: null`, whether or not the account exists |
+| `POST /reset-password` | `token` from the emailed link and the new `password` | `200` with `data: null`. Signs the user out everywhere. |
 | `POST /sign-out` | Bearer token | `200` with `data: null` after the session is revoked. Repeated calls are safe. |
 
 Set `JWT_SECRET` and, for Google routes, `GOOGLE_CLIENT_ID` using [the environment example](../../../../.env.example). Generate the current Prisma contract and apply the auth migration before using the endpoints.
+
+Emails are sent with Resend. Set `RESEND_API_KEY`, `EMAIL_FROM`, and `FRONTEND_URL`. The links open `/verify-email?token=...` and `/reset-password?token=...` on the frontend, and those pages post the token to the API. Verification links work for 24 hours. Reset links work once, for 30 minutes. Sign-up sends the verification email. Users can sign in before verifying, and `emailVerifiedAt` in the profile shows whether they have.
 
 Send the access token in the `Authorization: Bearer <token>` header. A browser client can keep the token in memory for the active page session. The API stores the JWT's session ID, account ID, and expiry in PostgreSQL, which lets sign-out revoke one session without signing the user out on every device. Auth responses use `Cache-Control: no-store`.
 

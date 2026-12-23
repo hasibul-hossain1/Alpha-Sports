@@ -25,5 +25,13 @@ export const updateSlotSchema = z.strictObject({
   message: "Provide at least one field to update.",
 });
 
+export const generateSlotsSchema = z.strictObject({
+  startTime: timeSchema,
+  endTime: timeSchema,
+  slotMinutes: z.int().min(15).max(24 * 60),
+  price: slotFields.price,
+});
+
+export type GenerateSlotsInput = z.infer<typeof generateSlotsSchema>;
 export type CreateSlotInput = z.infer<typeof createSlotSchema>;
 export type UpdateSlotInput = z.infer<typeof updateSlotSchema>;

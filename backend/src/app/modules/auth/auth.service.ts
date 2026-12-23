@@ -6,8 +6,16 @@ import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { UserRole, UserStatus } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
-import { readSession, sessionLifetimeSeconds, signSession, verifyGoogleCredential } from "./auth.tokens.js";
-import type { GoogleSignInInput, SignInInput, SignUpInput } from "./auth.validation.js";
+import { assertAuthEmailsAvailable, sendPasswordResetEmail, sendVerificationEmail } from "./auth.emails.js";
+import {
+  readEmailToken,
+  readSession,
+  sessionLifetimeSeconds,
+  signEmailToken,
+  signSession,
+  verifyGoogleCredential,
+} from "./auth.tokens.js";
+import type { GoogleSignInInput, ResetPasswordInput, SignInInput, SignUpInput } from "./auth.validation.js";
 
 export const passwordCost = 12;
 // Give unknown accounts the same bcrypt cost as accounts with a password.
@@ -67,15 +75,32 @@ async function startSession(userId: string): Promise<SignedInSession> {
   return { user, accessToken, tokenType: "Bearer", expiresIn: sessionLifetimeSeconds };
 }
 
+function sendInBackground(work: Promise<void>): void {
+  void work.catch((error: unknown) => {
+    console.error("Sending an account email failed:", error instanceof Error ? error.message : "UnknownError");
+  });
+}
+
+async function emailVerificationLink(user: Pick<AuthUser, "id" | "email">): Promise<void> {
+  await sendVerificationEmail(user.email, await signEmailToken("verifyEmail", user.id, user.email));
+}
+
+function invalidEmailToken() {
+  return new AppError(StatusCodes.BAD_REQUEST, "INVALID_TOKEN", "This link is invalid or has expired. Ask for a new one.");
+}
+
 export async function signUp(input: SignUpInput): Promise<AuthUser> {
   const passwordHash = await bcrypt.hash(input.password, passwordCost);
-  return db.orm.public.User.select(...publicUserFields).create({
+  const user = await db.orm.public.User.select(...publicUserFields).create({
     name: input.name,
     email: input.email,
     mobileNumber: input.mobileNumber,
     passwordHash,
     role: UserRole.Player,
   });
+  // The account exists either way. The user can ask for another email.
+  sendInBackground(emailVerificationLink(user));
+  return user;
 }
 
 export async function signIn(input: SignInInput): Promise<SignedInSession> {
@@ -188,4 +213,73 @@ export async function signOut(authorization: string | undefined) {
       .where({ id: claims.sessionId, userId: claims.userId })
       .deleteAll();
   }
+}
+
+export async function resendVerificationEmail(user: AuthUser): Promise<void> {
+  if (user.emailVerifiedAt) {
+    throw new AppError(StatusCodes.CONFLICT, "EMAIL_ALREADY_VERIFIED", "Your email is already verified.");
+  }
+  assertAuthEmailsAvailable();
+  try {
+    await emailVerificationLink(user);
+  } catch (error) {
+    console.error("Sending an account email failed:", error instanceof Error ? error.message : "UnknownError");
+    throw new AppError(StatusCodes.BAD_GATEWAY, "EMAIL_NOT_SENT", "The email could not be sent. Try again later.");
+  }
+}
+
+export async function verifyEmail(token: string): Promise<void> {
+  const claims = await readEmailToken("verifyEmail", token);
+  const user = claims && await db.orm.public.User
+    .where({ id: claims.userId, deletedAt: null })
+    .select("id", "email", "emailVerifiedAt")
+    .first();
+  if (!user || !claims.isBoundTo(user.email)) {
+    throw invalidEmailToken();
+  }
+  if (!user.emailVerifiedAt) {
+    await db.orm.public.User
+      .where({ id: user.id, email: user.email })
+      .updateAll({ emailVerifiedAt: new Date() });
+  }
+}
+
+// The response and its timing are the same whether or not the account exists.
+export function requestPasswordReset(email: string): void {
+  assertAuthEmailsAvailable();
+  sendInBackground((async () => {
+    const user = await db.orm.public.User
+      .where({ email, status: UserStatus.Active, deletedAt: null })
+      .select("id", "passwordHash")
+      .first();
+    if (user) {
+      await sendPasswordResetEmail(email, await signEmailToken("resetPassword", user.id, user.passwordHash ?? ""));
+    }
+  })());
+}
+
+export async function resetPassword({ token, password }: ResetPasswordInput): Promise<void> {
+  const claims = await readEmailToken("resetPassword", token);
+  if (!claims) {
+    throw invalidEmailToken();
+  }
+  const passwordHash = await bcrypt.hash(password, passwordCost);
+
+  await db.transaction(async (tx) => {
+    // The lock stops one link from being used twice at the same time.
+    const user = await tx.orm.public.User
+      .where({ id: claims.userId, status: UserStatus.Active, deletedAt: null })
+      .select("id", "passwordHash", "emailVerifiedAt")
+      .forNoKeyUpdate()
+      .first();
+    if (!user || !claims.isBoundTo(user.passwordHash ?? "")) {
+      throw invalidEmailToken();
+    }
+    await tx.orm.public.User.where({ id: user.id }).updateAll({
+      passwordHash,
+      // Opening the emailed link also proves that the address is theirs.
+      emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+    });
+    await tx.orm.public.AuthSession.where({ userId: user.id }).deleteAll();
+  });
 }

@@ -10,6 +10,10 @@ const password = z
     message: "Password must be at most 72 bytes.",
   });
 
+const newPassword = password.refine((value) => [...value].length >= 8, {
+  message: "Password must be at least 8 characters.",
+});
+
 export const mobileNumberSchema = z
   .string()
   .trim()
@@ -22,9 +26,7 @@ export const signUpSchema = z.strictObject({
   name,
   email: emailSchema,
   mobileNumber: mobileNumberSchema,
-  password: password.refine((value) => [...value].length >= 8, {
-    message: "Password must be at least 8 characters.",
-  }),
+  password: newPassword,
 });
 
 export const signInSchema = z.strictObject({
@@ -41,6 +43,18 @@ export const googleLinkSchema = z.strictObject({
   credential: googleCredential,
 });
 
+const emailToken = z.string().min(1).max(4096);
+
+export const verifyEmailSchema = z.strictObject({ token: emailToken });
+
+export const forgotPasswordSchema = z.strictObject({ email: emailSchema });
+
+export const resetPasswordSchema = z.strictObject({
+  token: emailToken,
+  password: newPassword,
+});
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 export type GoogleSignInInput = z.infer<typeof googleSignInSchema>;

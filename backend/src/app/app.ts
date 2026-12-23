@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import { AppError } from "./errors/AppError.js";
+import { corsMiddleware } from "./middleware/corsMiddleware.js";
 import { globalErrorHandler } from "./middleware/globalErrorHandler.js";
 import { requestLogger } from "./middleware/request-logger.middleware.js";
 import { apiRouter } from "./routes/api.routes.js";
@@ -13,6 +14,7 @@ if (process.env.NODE_ENV === "development") {
   app.use(requestLogger);
 }
 
+app.use(corsMiddleware);
 app.use(express.json());
 app.get("/", (_req, res) => {
   res.send("Welcome to the Alpha Sports API!");

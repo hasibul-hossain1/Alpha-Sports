@@ -3,7 +3,7 @@ import type { AuthHandler, AuthLocals } from "../../middleware/authMiddleware.js
 import { catchAsync, type ApiHandler } from "../../utils/catchAsync.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import * as slotService from "./slot.service.js";
-import { createSlotSchema, slotParamsSchema, updateSlotSchema } from "./slot.validation.js";
+import { createSlotSchema, generateSlotsSchema, slotParamsSchema, updateSlotSchema } from "./slot.validation.js";
 
 export const listSlots: ApiHandler = catchAsync(async (_req, res) => {
   const slots = await slotService.listSlots();
@@ -33,6 +33,17 @@ export const createSlot: AuthHandler = catchAsync<AuthLocals>(async (req, res) =
     success: true,
     message: "Slot created.",
     data: { slot },
+  });
+});
+
+export const generateSlots: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const input = generateSlotsSchema.parse(req.body);
+  const result = await slotService.generateSlots(input, res.locals.authUser.id);
+  sendResponse(res, {
+    statusCode: StatusCodes.CREATED,
+    success: true,
+    message: "Slots generated.",
+    data: result,
   });
 });
 
