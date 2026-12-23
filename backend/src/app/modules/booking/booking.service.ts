@@ -6,6 +6,7 @@ import { BookingStatus, UserRole } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
 import { dayMs, getBusinessDay, getDhakaDate, getSlotPeriod } from "../../utils/businessTime.js";
 import { hasSqlState } from "../../utils/hasSqlState.js";
+import type { PlainRow } from "../../utils/plainRow.js";
 import type { AuthUser } from "../auth/auth.service.js";
 import { getCancellationFee } from "../payment/paymentRules.js";
 import { findPriceRule } from "../pricingRule/pricing.js";
@@ -34,8 +35,8 @@ export const bookingFields = [
   "expiresAt",
   "createdAt",
 ] as const;
-export type Booking = Pick<Models.public_Booking, (typeof bookingFields)[number]>;
-type ListedBooking = Booking & { sport: { name: string } };
+export type Booking = PlainRow<Pick<Models.public_Booking, (typeof bookingFields)[number]>>;
+type ListedBooking = Booking & { sport: { name: string } | null };
 
 type AvailableSlot = {
   slotId: string;

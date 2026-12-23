@@ -3,10 +3,11 @@ import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { AppError } from "../../errors/AppError.js";
+import type { PlainRow } from "../../utils/plainRow.js";
 import type { CreateSportInput, UpdateSportInput } from "./sport.validation.js";
 
 const sportFields = ["id", "name", "iconUrl", "sortOrder", "isActive"] as const;
-type Sport = Pick<Models.public_Sport, (typeof sportFields)[number]>;
+type Sport = PlainRow<Pick<Models.public_Sport, (typeof sportFields)[number]>>;
 
 export async function listSports(includeInactive = false): Promise<Sport[]> {
   const sports = db.orm.public.Sport

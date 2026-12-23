@@ -2,6 +2,7 @@ import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { AppError } from "../../errors/AppError.js";
+import type { PlainRow } from "../../utils/plainRow.js";
 import { listSlots } from "../slot/slot.service.js";
 import { findPriceRule, getPriority, schedulesOverlap } from "./pricing.js";
 import type { CreatePricingRuleInput, UpdatePricingRuleInput } from "./pricingRule.validation.js";
@@ -17,7 +18,7 @@ const ruleFields = [
   "priority",
   "isActive",
 ] as const;
-type PricingRule = Pick<Models.public_PricingRule, (typeof ruleFields)[number]>;
+type PricingRule = PlainRow<Pick<Models.public_PricingRule, (typeof ruleFields)[number]>>;
 type RuleDetails = Omit<PricingRule, "id" | "priority">;
 
 type SlotPrice = {

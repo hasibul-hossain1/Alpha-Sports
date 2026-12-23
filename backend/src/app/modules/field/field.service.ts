@@ -2,11 +2,12 @@ import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { AppError } from "../../errors/AppError.js";
+import type { PlainRow } from "../../utils/plainRow.js";
 import { fitsOpeningHours, getField } from "../slot/slot.service.js";
 import type { UpdateFieldInput } from "./field.validation.js";
 
 const fieldFields = ["name", "size", "openTime", "closeTime"] as const;
-type FieldSettings = Pick<Models.public_Field, (typeof fieldFields)[number]>;
+type FieldSettings = PlainRow<Pick<Models.public_Field, (typeof fieldFields)[number]>>;
 
 function formatField(field: FieldSettings): FieldSettings {
   return { ...field, openTime: field.openTime.slice(0, 5), closeTime: field.closeTime.slice(0, 5) };

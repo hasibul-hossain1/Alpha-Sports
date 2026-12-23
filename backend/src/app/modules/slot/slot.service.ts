@@ -5,10 +5,11 @@ import { db } from "../../../prisma/db.js";
 import { BookingStatus } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
 import { addMinutes, durationInMinutes, minutesAfterOpening } from "../../utils/businessTime.js";
+import type { PlainRow } from "../../utils/plainRow.js";
 import type { CreateSlotInput, GenerateSlotsInput, UpdateSlotInput } from "./slot.validation.js";
 
 const slotFields = ["id", "name", "startTime", "endTime", "price", "isActive"] as const;
-type Slot = Pick<Models.public_Slot, (typeof slotFields)[number]>;
+type Slot = PlainRow<Pick<Models.public_Slot, (typeof slotFields)[number]>>;
 type ManagedSlot = Slot & { upcomingBookings: number };
 
 // PostgreSQL returns HH:MM:SS. The API reads and writes HH:MM.

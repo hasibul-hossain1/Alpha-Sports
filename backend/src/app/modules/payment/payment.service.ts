@@ -5,6 +5,7 @@ import { db } from "../../../prisma/db.js";
 import { BookingStatus, PaymentMethod, PaymentStatus, PaymentType } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
 import { hasSqlState } from "../../utils/hasSqlState.js";
+import type { PlainRow } from "../../utils/plainRow.js";
 import type { AuthUser } from "../auth/auth.service.js";
 import {
   bookingFields,
@@ -34,7 +35,7 @@ const paymentFields = [
   "status",
   "createdAt",
 ] as const;
-type Payment = Pick<Models.public_Payment, (typeof paymentFields)[number]>;
+type Payment = PlainRow<Pick<Models.public_Payment, (typeof paymentFields)[number]>>;
 type NewPayment = Omit<Payment, "id" | "createdAt">;
 type PaymentResult = { payment: Payment; bookingStatus: BookingStatus; balance: Balance };
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -267,7 +268,7 @@ export async function getBookingPayments(
   return { balance: getBalance(withCurrentStatus(booking), payments), payments };
 }
 
-export async function listPendingPayments(): Promise<(Payment & { booking: Booking })[]> {
+export async function listPendingPayments(): Promise<(Payment & { booking: Booking | null })[]> {
   return db.orm.public.Payment
     .where({ status: PaymentStatus.Pending })
     .select(...paymentFields)

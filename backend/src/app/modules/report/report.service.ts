@@ -84,7 +84,7 @@ export async function getReport({ from, to }: ReportInput): Promise<Report> {
     value += booking.totalAmount;
     dueLeft += getBalance(booking, booking.payments).dueLeft;
     getOrAdd(days, getBusinessDate(booking.startAt, openTime), newDay).bookings += 1;
-    const sport = getOrAdd(sports, booking.sport.name, () => ({ bookings: 0, value: 0 }));
+    const sport = getOrAdd(sports, booking.sport?.name ?? "Unknown", () => ({ bookings: 0, value: 0 }));
     sport.bookings += 1;
     sport.value += booking.totalAmount;
   }
