@@ -5,8 +5,199 @@ capabilities {
   +postgresDriver
 }
 
+native_enum UserRole {
+  Player = "Player"
+  Staff  = "Staff"
+  Admin  = "Admin"
+}
+
+native_enum UserStatus {
+  Active    = "Active"
+  Suspended = "Suspended"
+}
+
+native_enum BookingStatus {
+  Pending   = "Pending"
+  Confirmed = "Confirmed"
+  Completed = "Completed"
+  Cancelled = "Cancelled"
+  Expired   = "Expired"
+}
+
+native_enum PaymentMethod {
+  OnlinePayment = "Online Payment"
+  Cash          = "Cash"
+}
+
+native_enum PaymentType {
+  Advance = "Advance"
+  Due     = "Due"
+  Refund  = "Refund"
+}
+
+native_enum PaymentStatus {
+  Pending = "Pending"
+  Paid    = "Paid"
+  Failed  = "Failed"
+}
+
 model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
+  id              Uuid                @id @onCreate(uuid())
+  name            Varchar(255)
+  email           Varchar(255)        @unique
+  mobileNumber    Varchar(255)        @unique
+  role            pg.enum(UserRole)   @default("Player")
+  passwordHash    Varchar(255)
+  avatarUrl       Varchar(255)?
+  status          pg.enum(UserStatus) @default("Active")
+  emailVerifiedAt DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @default(now()) @onUpdate(now())
+  deletedAt       DateTime?
+
+  bookings         Booking[] @relation("BookingCustomer")
+  createdBookings  Booking[] @relation("BookingCreator")
+  receivedPayments Payment[]
+  createdSports    Sport[]
+  createdSlots     Slot[]
+}
+
+model Sport {
+  id          Uuid          @id @onCreate(uuid())
+  name        Varchar(255)  @unique
+  iconUrl     Varchar(255)?
+  sortOrder   Int           @default(0)
+  isActive    Boolean       @default(true)
+  createdById Uuid?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @default(now()) @onUpdate(now())
+
+  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  bookings  Booking[]
+}
+
+model Field {
+  id        Uuid               @id @onCreate(uuid())
+  name      Varchar(255)
+  size      Varchar(255)?
+  openTime  Time(precision: 0)
+  closeTime Time(precision: 0)
+  isActive  Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @default(now()) @onUpdate(now())
+
+  slots        Slot[]
+  bookings     Booking[]
+  blockedSlots BlockedSlot[]
+}
+
+model Slot {
+  id          Uuid               @id @onCreate(uuid())
+  fieldId     Uuid
+  name        Varchar(255)?
+  startTime   Time(precision: 0)
+  endTime     Time(precision: 0)
+  price       Int
+  isActive    Boolean            @default(true)
+  createdById Uuid?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @default(now()) @onUpdate(now())
+
+  field        Field         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  pricingRules PricingRule[]
+  bookings     Booking[]
+
+  @@index([fieldId, isActive])
+  @@check(expression: sql`price >= 0`, name: "slot_price_valid")
+}
+
+model PricingRule {
+  id         Uuid         @id @onCreate(uuid())
+  slotId     Uuid?
+  name       Varchar(255)
+  startDate  Date?
+  endDate    Date?
+  // Use 0 for Sunday through 6 for Saturday. An empty list matches every day.
+  daysOfWeek Int[]        @default([])
+  price      Int
+  priority   Int          @default(0)
+  isActive   Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @default(now()) @onUpdate(now())
+
+  // A null slot applies the rule to every slot.
+  slot Slot? @relation(fields: [slotId], references: [id], onDelete: Restrict)
+
+  @@index([slotId])
+  @@check(expression: sql`price >= 0`, name: "rule_price_valid")
+  @@check(expression: sql`"startDate" <= "endDate"`, name: "rule_date_range_valid")
+  @@check(expression: sql`"daysOfWeek" <@ ARRAY[0, 1, 2, 3, 4, 5, 6]`, name: "rule_weekdays_valid")
+}
+
+model Booking {
+  id            Uuid                   @id @onCreate(uuid())
+  fieldId       Uuid
+  slotId        Uuid
+  sportId       Uuid
+  userId        Uuid?
+  createdById   Uuid?
+  customerName  Varchar(255)
+  customerPhone Varchar(255)
+  startAt       DateTime
+  endAt         DateTime
+  totalAmount   Int
+  status        pg.enum(BookingStatus) @default("Pending")
+  expiresAt     DateTime?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @default(now()) @onUpdate(now())
+
+  field     Field     @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  slot      Slot      @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  sport     Sport     @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  user      User?     @relation("BookingCustomer", fields: [userId], references: [id], onDelete: SetNull)
+  createdBy User?     @relation("BookingCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  payments  Payment[]
+
+  // Section 5 of TURF_BOOKING_SPEC.md defines the booking_no_overlap exclusion constraint to add in the migration.
+  @@index([fieldId, startAt])
+  @@index([userId])
+  @@index([slotId])
+  @@index([status, expiresAt])
+  @@check(expression: sql`"endAt" > "startAt"`, name: "booking_time_valid")
+  @@check(expression: sql`"totalAmount" >= 0`, name: "booking_amount_valid")
+}
+
+model Payment {
+  id              Uuid                   @id @onCreate(uuid())
+  bookingId       Uuid
+  receivedById    Uuid?
+  amount          Int
+  method          pg.enum(PaymentMethod)
+  paymentProvider Varchar(255)?
+  type            pg.enum(PaymentType)
+  transactionId   Varchar(255)?         @unique
+  status          pg.enum(PaymentStatus) @default("Pending")
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @default(now()) @onUpdate(now())
+
+  booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  receivedBy User?   @relation(fields: [receivedById], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@check(expression: sql`amount > 0`, name: "payment_amount_valid")
+}
+
+model BlockedSlot {
+  id        Uuid          @id @onCreate(uuid())
+  fieldId   Uuid
+  startAt   DateTime
+  endAt     DateTime
+  reason    Varchar(255)?
+  createdAt DateTime      @default(now())
+
+  field Field @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+
+  @@index([fieldId, startAt])
+  @@check(expression: sql`"endAt" > "startAt"`, name: "blocked_time_valid")
 }
