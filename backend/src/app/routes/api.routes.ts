@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authRouter } from "../modules/auth/auth.routes.js";
 import { blockedSlotRouter } from "../modules/blockedSlot/blockedSlot.routes.js";
 import { bookingRouter } from "../modules/booking/booking.routes.js";
+import { fieldRouter } from "../modules/field/field.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
 import { paymentRouter } from "../modules/payment/payment.routes.js";
 import { pricingRuleRouter } from "../modules/pricingRule/pricingRule.routes.js";
@@ -20,6 +21,7 @@ const routeMounts: RouteMount[] = [
   { path: "/auth", router: authRouter },
   { path: "/blocked-slots", router: blockedSlotRouter },
   { path: "/bookings", router: bookingRouter },
+  { path: "/field", router: fieldRouter },
   { path: "/health", router: healthRouter },
   { path: "/payments", router: paymentRouter },
   { path: "/pricing-rules", router: pricingRuleRouter },

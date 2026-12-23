@@ -24,14 +24,17 @@ export async function getField() {
   return field;
 }
 
-function assertWithinOpeningHours(
-  slot: Pick<Slot, "startTime" | "endTime">,
-  field: { openTime: string; closeTime: string },
-): void {
+type SlotHours = Pick<Slot, "startTime" | "endTime">;
+type OpeningHours = { openTime: string; closeTime: string };
+
+export function fitsOpeningHours(slot: SlotHours, field: OpeningHours): boolean {
   const endAfterOpening =
     minutesAfterOpening(slot.startTime, field.openTime) + durationInMinutes(slot.startTime, slot.endTime);
+  return endAfterOpening <= durationInMinutes(field.openTime, field.closeTime);
+}
 
-  if (endAfterOpening > durationInMinutes(field.openTime, field.closeTime)) {
+function assertWithinOpeningHours(slot: SlotHours, field: OpeningHours): void {
+  if (!fitsOpeningHours(slot, field)) {
     throw new AppError(
       StatusCodes.BAD_REQUEST,
       "SLOT_OUTSIDE_OPENING_HOURS",
