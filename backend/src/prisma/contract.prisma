@@ -83,6 +83,7 @@ model Sport {
   createdById Uuid?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now()) @onUpdate(now())
+  deletedAt   DateTime?
 
   createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
   bookings    Booking[]

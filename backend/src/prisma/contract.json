@@ -1304,6 +1304,16 @@
                   "kind": "scalar"
                 }
               },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "iconUrl": {
                 "nullable": true,
                 "type": {
@@ -1396,6 +1406,9 @@
                 },
                 "createdById": {
                   "column": "createdById"
+                },
+                "deletedAt": {
+                  "column": "deletedAt"
                 },
                 "iconUrl": {
                   "column": "iconUrl"
@@ -2801,6 +2814,14 @@
                   "dataType": "pg/uuid",
                   "nullable": true
                 },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "iconUrl": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
@@ -3117,7 +3138,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e509c798cba8cedb7c89dcb8610afb73dab5f35a8c6996792c44a9294ff24485"
+    "storageHash": "bca561ea9c8ebd477fc407560427d4d2bde990d9880a9555d3f9a990bda28d96"
   },
   "execution": {
     "executionHash": "7c5a9a1a5ea77b530e88913abebd901946203848b83ab80b90aa5e87669ee8b6",

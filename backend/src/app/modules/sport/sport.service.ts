@@ -1,3 +1,4 @@
+import { and } from "@prisma/orm-postgres/orm-client";
 import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
@@ -9,6 +10,7 @@ type Sport = Pick<Models.public_Sport, (typeof sportFields)[number]>;
 
 export async function listSports(includeInactive = false): Promise<Sport[]> {
   const sports = db.orm.public.Sport
+    .where({ deletedAt: null })
     .select(...sportFields)
     .orderBy([(sport) => sport.sortOrder.asc(), (sport) => sport.name.asc()]);
 
@@ -16,12 +18,19 @@ export async function listSports(includeInactive = false): Promise<Sport[]> {
 }
 
 export async function createSport(input: CreateSportInput, createdById: string): Promise<Sport> {
-  return db.orm.public.Sport.select(...sportFields).create({
-    name: input.name,
+  const fields = {
     iconUrl: input.iconUrl ?? null,
-    ...(input.sortOrder === undefined ? {} : { sortOrder: input.sortOrder }),
+    sortOrder: input.sortOrder ?? 0,
     createdById,
-  });
+  };
+
+  // Names are unique, so adding a deleted sport again restores its row and keeps its bookings linked.
+  const restored = await db.orm.public.Sport
+    .where((sport) => and(sport.name.eq(input.name), sport.deletedAt.isNotNull()))
+    .select(...sportFields)
+    .updateFirst({ ...fields, isActive: true, deletedAt: null });
+
+  return restored ?? db.orm.public.Sport.select(...sportFields).create({ name: input.name, ...fields });
 }
 
 export async function updateSport(id: string, input: UpdateSportInput): Promise<Sport> {
@@ -33,7 +42,7 @@ export async function updateSport(id: string, input: UpdateSportInput): Promise<
   if (isActive !== undefined) changes.isActive = isActive;
 
   const sport = await db.orm.public.Sport
-    .where({ id })
+    .where({ id, deletedAt: null })
     .select(...sportFields)
     .updateFirst(changes);
 
@@ -42,4 +51,15 @@ export async function updateSport(id: string, input: UpdateSportInput): Promise<
   }
 
   return sport;
+}
+
+export async function deleteSport(id: string): Promise<void> {
+  const sport = await db.orm.public.Sport
+    .where({ id, deletedAt: null })
+    .select("id")
+    .updateFirst({ deletedAt: new Date() });
+
+  if (!sport) {
+    throw new AppError(StatusCodes.NOT_FOUND, "SPORT_NOT_FOUND", "Sport not found.");
+  }
 }

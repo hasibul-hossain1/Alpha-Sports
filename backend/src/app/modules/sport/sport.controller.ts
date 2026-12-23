@@ -47,3 +47,14 @@ export const updateSport: AuthHandler = catchAsync<AuthLocals>(async (req, res) 
     data: { sport },
   });
 });
+
+export const deleteSport: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const { sportId } = sportParamsSchema.parse(req.params);
+  await sportService.deleteSport(sportId);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Sport deleted.",
+    data: null,
+  });
+});

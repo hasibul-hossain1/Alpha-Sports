@@ -12,3 +12,4 @@ sportRouter.get("/", sportController.listSports);
 sportRouter.get("/manage", authMiddleware, manageSports, sportController.listSportsForManagement);
 sportRouter.post("/", authMiddleware, manageSports, sportController.createSport);
 sportRouter.patch("/:sportId", authMiddleware, manageSports, sportController.updateSport);
+sportRouter.delete("/:sportId", authMiddleware, manageSports, sportController.deleteSport);

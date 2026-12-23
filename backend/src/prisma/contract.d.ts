@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e509c798cba8cedb7c89dcb8610afb73dab5f35a8c6996792c44a9294ff24485'>;
+  StorageHashBase<'bca561ea9c8ebd477fc407560427d4d2bde990d9880a9555d3f9a990bda28d96'>;
 export type ExecutionHash =
   ExecutionHashBase<'7c5a9a1a5ea77b530e88913abebd901946203848b83ab80b90aa5e87669ee8b6'>;
 export type ProfileHash =
@@ -499,6 +499,7 @@ export namespace Models {
   export type public_Sport = {
     createdAt: FieldOutputTypes['public']['Sport']['createdAt'];
     createdById: FieldOutputTypes['public']['Sport']['createdById'];
+    deletedAt: FieldOutputTypes['public']['Sport']['deletedAt'];
     iconUrl: FieldOutputTypes['public']['Sport']['iconUrl'];
     id: FieldOutputTypes['public']['Sport']['id'];
     isActive: FieldOutputTypes['public']['Sport']['isActive'];
@@ -1360,6 +1361,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly iconUrl: {
@@ -2346,6 +2354,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly iconUrl: {
                 readonly nullable: true;
                 readonly type: {
@@ -2411,6 +2427,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdById: { readonly column: 'createdById' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly iconUrl: { readonly column: 'iconUrl' };
                 readonly id: { readonly column: 'id' };
                 readonly isActive: { readonly column: 'isActive' };
