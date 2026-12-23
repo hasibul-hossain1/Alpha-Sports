@@ -245,6 +245,7 @@ model Booking {
   startAt       DateTime      @db.Timestamptz
   endAt         DateTime      @db.Timestamptz
   totalAmount   Int
+  cancellationFee Int? // what the business keeps after a cancellation
   status        BookingStatus @default(Pending)
   expiresAt     DateTime?     @db.Timestamptz
   createdAt     DateTime      @default(now()) @db.Timestamptz
@@ -322,6 +323,7 @@ EXCLUDE USING gist (
 
 ALTER TABLE "Booking" ADD CONSTRAINT booking_time_valid CHECK ("endAt" > "startAt");
 ALTER TABLE "Booking" ADD CONSTRAINT booking_amount_valid CHECK ("totalAmount" >= 0);
+ALTER TABLE "Booking" ADD CONSTRAINT booking_cancellation_fee_valid CHECK ("cancellationFee" >= 0);
 ALTER TABLE "BlockedSlot" ADD CONSTRAINT blocked_time_valid CHECK ("endAt" > "startAt");
 ALTER TABLE "Slot" ADD CONSTRAINT slot_price_valid CHECK (price >= 0);
 ALTER TABLE "PricingRule" ADD CONSTRAINT rule_price_valid CHECK (price >= 0);
@@ -424,9 +426,12 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 - `amount` is always positive. `type` gives the direction.
 - `Due left = totalAmount - sum(Paid Advance and Due) + sum(Paid Refund)`
 - Cash: `method = Cash`, `paymentProvider` null, `receivedById` required.
-- Online: set `paymentProvider` and `transactionId`. Verify with the provider from the server. Never trust a success redirect from the browser.
-- Provider callbacks can arrive twice. The unique `transactionId` must make handling idempotent.
-- If payment succeeds after the booking has expired, confirm it only if the slot is still free. Otherwise flag it for refund.
+- **Online (Decided):** customers use bKash or Nagad send money and submit the transaction ID. There is no payment gateway. The payment stays `Pending` until staff check that the money arrived, then verify or reject it. Staff can correct the amount when verifying.
+- A transaction ID can be used once. A rejected entry releases its ID.
+- **Advance (Decided):** 500 taka, or the full price when it is lower. Verified payments that reach the advance confirm the booking.
+- While a payment waits for checking, `expiresAt` is null, so the booking keeps its slot. If staff reject the payment or it is below the advance, the customer gets another 10 minutes.
+- **Cancellation (Decided):** `Booking.cancellationFee` is what the business keeps. It is 0 when the turf cancels and half the advance when the customer cancels in time. Default: it is the whole advance when staff cancel for a customer less than 24 hours before the start.
+- `Refundable = sum(Paid Advance and Due) - sum(Paid Refund) - cancellationFee` for a cancelled or expired booking. Only an Admin records refunds.
 
 ---
 
@@ -448,9 +453,9 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 Ask the owner before building the affected part.
 
 1. **Do prices differ by sport?** If yes, add a nullable `sportId` to `PricingRule` (null = all sports).
-2. How much advance is required to confirm a booking?
-3. What are the refund rules? (Cancellation is decided, see section 8.)
-4. Which online payment provider will be used?
+2. Decided: the advance is 500 taka. See section 9.
+3. Decided: refund rules are in section 9.
+4. Decided: bKash and Nagad send money, checked by staff. See section 9.
 5. Decided: customers can book up to 7 days ahead. See section 8.
 6. What are the real opening hours, slots and prices? The figures in this file are examples.
 7. Which backend and frontend frameworks? Only Prisma and PostgreSQL are settled.
@@ -479,4 +484,4 @@ Ask the owner before building the affected part.
 - Changing a slot's price or time leaves existing bookings unchanged.
 - Signup with `role: "Admin"` in the body creates a `Player`.
 - A price sent by the client is ignored.
-- The same payment callback delivered twice creates one payment.
+- The same transaction ID submitted twice creates one payment.

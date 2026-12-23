@@ -149,28 +149,30 @@ model PricingRule {
 }
 
 model Booking {
-  id            Uuid          @id @onCreate(uuid())
-  fieldId       Uuid
-  slotId        Uuid
-  sportId       Uuid
-  userId        Uuid?
-  createdById   Uuid?
-  customerName  Varchar(255)
-  customerPhone Varchar(255)
-  startAt       DateTime
-  endAt         DateTime
-  totalAmount   Int
-  status        BookingStatus @default(Pending)
-  expiresAt     DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @default(now()) @onUpdate(now())
+  id              Uuid          @id @onCreate(uuid())
+  fieldId         Uuid
+  slotId          Uuid
+  sportId         Uuid
+  userId          Uuid?
+  createdById     Uuid?
+  customerName    Varchar(255)
+  customerPhone   Varchar(255)
+  startAt         DateTime
+  endAt           DateTime
+  totalAmount     Int
+  // What the business keeps from the payments of a cancelled booking.
+  cancellationFee Int?
+  status          BookingStatus @default(Pending)
+  expiresAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @default(now()) @onUpdate(now())
 
-  field         Field         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
-  slot          Slot          @relation(fields: [slotId], references: [id], onDelete: Restrict)
-  sport         Sport         @relation(fields: [sportId], references: [id], onDelete: Restrict)
-  user          User?         @relation("BookingCustomer", fields: [userId], references: [id], onDelete: SetNull)
-  createdBy     User?         @relation("BookingCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  payments      Payment[]
+  field           Field         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  slot            Slot          @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  sport           Sport         @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  user            User?         @relation("BookingCustomer", fields: [userId], references: [id], onDelete: SetNull)
+  createdBy       User?         @relation("BookingCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  payments        Payment[]
 
   // Section 5 of TURF_BOOKING_SPEC.md defines the booking_no_overlap exclusion constraint to add in the migration.
   @@index([fieldId, startAt])
@@ -179,6 +181,7 @@ model Booking {
   @@index([status, expiresAt])
   @@check(expression: sql`"endAt" > "startAt"`, name: "booking_time_valid")
   @@check(expression: sql`"totalAmount" >= 0`, name: "booking_amount_valid")
+  @@check(expression: sql`"cancellationFee" >= 0`, name: "booking_cancellation_fee_valid")
 }
 
 model Payment {

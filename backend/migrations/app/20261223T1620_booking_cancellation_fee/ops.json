@@ -1,0 +1,109 @@
+[
+  {
+    "id": "column.public.Booking.cancellationFee",
+    "label": "Add column \"cancellationFee\" to \"Booking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cancellationFee",
+        "table": "Booking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cancellationFee\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "cancellationFee"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"cancellationFee\" on \"Booking\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"cancellationFee\"",
+        "sql": "ALTER TABLE \"public\".\"Booking\" ADD COLUMN \"cancellationFee\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cancellationFee\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "cancellationFee"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"cancellationFee\" on \"Booking\""
+        }
+      },
+      {
+        "description": "verify column \"cancellationFee\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Booking",
+          "cancellationFee",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Booking.booking_cancellation_fee_valid_770aa9bd",
+    "label": "Add check constraint \"booking_cancellation_fee_valid_770aa9bd\" on \"Booking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "booking_cancellation_fee_valid_770aa9bd",
+        "table": "Booking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"booking_cancellation_fee_valid_770aa9bd\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "booking_cancellation_fee_valid_770aa9bd",
+          "public",
+          "\"public\".\"Booking\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"booking_cancellation_fee_valid_770aa9bd\" on \"Booking\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"booking_cancellation_fee_valid_770aa9bd\"",
+        "sql": "ALTER TABLE \"public\".\"Booking\" ADD CONSTRAINT \"booking_cancellation_fee_valid_770aa9bd\" CHECK (\"cancellationFee\" >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"booking_cancellation_fee_valid_770aa9bd\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "booking_cancellation_fee_valid_770aa9bd",
+          "public",
+          "\"public\".\"Booking\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

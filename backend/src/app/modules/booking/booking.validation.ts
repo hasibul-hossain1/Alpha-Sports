@@ -22,5 +22,9 @@ export const createBookingSchema = z.object({
   }).optional(),
 });
 
+// Staff set this when the customer asked for the cancellation. It decides the refund.
+export const cancelBookingSchema = z.object({ requestedByCustomer: z.boolean().default(false) });
+
+export type CancelBookingInput = z.infer<typeof cancelBookingSchema>;
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export type ManageBookingsInput = z.infer<typeof manageBookingsSchema>;

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'bca561ea9c8ebd477fc407560427d4d2bde990d9880a9555d3f9a990bda28d96'>;
+  StorageHashBase<'de28566fb44c4be5182419d274813f2b5f93345d04614b3b393c9f1871c42b86'>;
 export type ExecutionHash =
   ExecutionHashBase<'7c5a9a1a5ea77b530e88913abebd901946203848b83ab80b90aa5e87669ee8b6'>;
 export type ProfileHash =
@@ -411,6 +411,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'field';
   };
   export type public_Booking = {
+    cancellationFee: FieldOutputTypes['public']['Booking']['cancellationFee'];
     createdAt: FieldOutputTypes['public']['Booking']['createdAt'];
     createdById: FieldOutputTypes['public']['Booking']['createdById'];
     customerName: FieldOutputTypes['public']['Booking']['customerName'];
@@ -710,6 +711,12 @@ type ContractBase = Omit<
             };
             readonly Booking: {
               columns: {
+                readonly cancellationFee: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1741,6 +1748,10 @@ type ContractBase = Omit<
           };
           readonly Booking: {
             readonly fields: {
+              readonly cancellationFee: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -1898,6 +1909,7 @@ type ContractBase = Omit<
               readonly table: 'Booking';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly cancellationFee: { readonly column: 'cancellationFee' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdById: { readonly column: 'createdById' };
                 readonly customerName: { readonly column: 'customerName' };

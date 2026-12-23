@@ -7,17 +7,18 @@ import { AppError } from "../../errors/AppError.js";
 import { dayMs, getBusinessDay, getDhakaDate, getSlotPeriod } from "../../utils/businessTime.js";
 import { hasSqlState } from "../../utils/hasSqlState.js";
 import type { AuthUser } from "../auth/auth.service.js";
+import { getCancellationFee } from "../payment/paymentRules.js";
 import { findPriceRule } from "../pricingRule/pricing.js";
 import { previewPrices } from "../pricingRule/pricingRule.service.js";
 import { getField } from "../slot/slot.service.js";
-import type { CreateBookingInput, ManageBookingsInput } from "./booking.validation.js";
+import type { CancelBookingInput, CreateBookingInput, ManageBookingsInput } from "./booking.validation.js";
 
 const customerBookingDays = 7;
 const pendingLifetimeMs = 10 * 60 * 1000;
 const customerCancelNoticeMs = dayMs;
 const myBookingsLimit = 50;
 
-const bookingFields = [
+export const bookingFields = [
   "id",
   "slotId",
   "sportId",
@@ -28,11 +29,12 @@ const bookingFields = [
   "startAt",
   "endAt",
   "totalAmount",
+  "cancellationFee",
   "status",
   "expiresAt",
   "createdAt",
 ] as const;
-type Booking = Pick<Models.public_Booking, (typeof bookingFields)[number]>;
+export type Booking = Pick<Models.public_Booking, (typeof bookingFields)[number]>;
 type ListedBooking = Booking & { sport: { name: string } };
 
 type AvailableSlot = {
@@ -44,7 +46,7 @@ type AvailableSlot = {
   isAvailable: boolean;
 };
 
-function isStaff(user: AuthUser): boolean {
+export function isStaff(user: AuthUser): boolean {
   return user.role !== UserRole.Player;
 }
 
@@ -53,8 +55,12 @@ function hasExpired(booking: Pick<Booking, "status" | "expiresAt">, now: Date): 
 }
 
 // A pending booking stops counting when it expires, even before the job updates its row.
-function withCurrentStatus<T extends Booking>(booking: T): T {
+export function withCurrentStatus<T extends Booking>(booking: T): T {
   return hasExpired(booking, new Date()) ? { ...booking, status: BookingStatus.Expired } : booking;
+}
+
+export function getPendingExpiry(): Date {
+  return new Date(Date.now() + pendingLifetimeMs);
 }
 
 function getLastBookableDate(now: Date): string {
@@ -179,7 +185,7 @@ export async function createBooking(input: CreateBookingInput, user: AuthUser): 
         endAt,
         totalAmount: findPriceRule(rules, slotId, date)?.price ?? slot.price,
         status: forWalkIn ? BookingStatus.Confirmed : BookingStatus.Pending,
-        expiresAt: forWalkIn ? null : new Date(now.getTime() + pendingLifetimeMs),
+        expiresAt: forWalkIn ? null : getPendingExpiry(),
       });
     });
   } catch (error) {
@@ -228,6 +234,7 @@ async function changeStatus(
   booking: Booking,
   from: BookingStatus[],
   to: BookingStatus,
+  cancellationFee: number | null = null,
 ): Promise<Booking> {
   const now = new Date();
   // Checking the status in the update stops two requests from both changing the booking.
@@ -239,7 +246,7 @@ async function changeStatus(
         or(row.status.neq(BookingStatus.Pending), row.expiresAt.isNull(), row.expiresAt.gt(now)),
       ))
       .select(...bookingFields)
-      .updateFirst({ status: to, expiresAt: null })
+      .updateFirst({ status: to, expiresAt: null, cancellationFee })
     : null;
   if (!updated) {
     const { status } = await getBooking(booking.id);
@@ -264,13 +271,14 @@ export async function completeBooking(id: string): Promise<Booking> {
   return changeStatus(booking, [BookingStatus.Confirmed], BookingStatus.Completed);
 }
 
-export async function cancelBooking(id: string, user: AuthUser): Promise<Booking> {
+export async function cancelBooking(id: string, input: CancelBookingInput, user: AuthUser): Promise<Booking> {
   const booking = await getBooking(id);
+  const inTime = booking.startAt.getTime() - Date.now() >= customerCancelNoticeMs;
   if (!isStaff(user)) {
     if (booking.userId !== user.id) {
       throw new AppError(StatusCodes.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking not found.");
     }
-    if (booking.startAt.getTime() - Date.now() < customerCancelNoticeMs) {
+    if (!inTime) {
       throw new AppError(
         StatusCodes.CONFLICT,
         "CANCELLATION_CLOSED",
@@ -278,7 +286,13 @@ export async function cancelBooking(id: string, user: AuthUser): Promise<Booking
       );
     }
   }
-  return changeStatus(booking, [BookingStatus.Pending, BookingStatus.Confirmed], BookingStatus.Cancelled);
+  const cancelledFor = isStaff(user) && !input.requestedByCustomer ? "turf" : "customer";
+  return changeStatus(
+    booking,
+    [BookingStatus.Pending, BookingStatus.Confirmed],
+    BookingStatus.Cancelled,
+    getCancellationFee(booking.totalAmount, cancelledFor, inTime),
+  );
 }
 
 export async function expireStaleBookings(): Promise<void> {

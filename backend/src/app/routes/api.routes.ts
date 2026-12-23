@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authRouter } from "../modules/auth/auth.routes.js";
 import { bookingRouter } from "../modules/booking/booking.routes.js";
 import { healthRouter } from "../modules/health/health.routes.js";
+import { paymentRouter } from "../modules/payment/payment.routes.js";
 import { pricingRuleRouter } from "../modules/pricingRule/pricingRule.routes.js";
 import { slotRouter } from "../modules/slot/slot.routes.js";
 import { sportRouter } from "../modules/sport/sport.routes.js";
@@ -17,6 +18,7 @@ const routeMounts: RouteMount[] = [
   { path: "/auth", router: authRouter },
   { path: "/bookings", router: bookingRouter },
   { path: "/health", router: healthRouter },
+  { path: "/payments", router: paymentRouter },
   { path: "/pricing-rules", router: pricingRuleRouter },
   { path: "/slots", router: slotRouter },
   { path: "/sports", router: sportRouter },

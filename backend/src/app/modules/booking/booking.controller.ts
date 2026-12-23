@@ -6,6 +6,7 @@ import * as bookingService from "./booking.service.js";
 import {
   availabilitySchema,
   bookingParamsSchema,
+  cancelBookingSchema,
   createBookingSchema,
   manageBookingsSchema,
 } from "./booking.validation.js";
@@ -77,7 +78,8 @@ export const completeBooking: AuthHandler = catchAsync<AuthLocals>(async (req, r
 
 export const cancelBooking: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
   const { bookingId } = bookingParamsSchema.parse(req.params);
-  const booking = await bookingService.cancelBooking(bookingId, res.locals.authUser);
+  const input = cancelBookingSchema.parse(req.body ?? {});
+  const booking = await bookingService.cancelBooking(bookingId, input, res.locals.authUser);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
