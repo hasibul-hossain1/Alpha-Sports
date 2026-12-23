@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { PaymentMethod } from "../../../prisma/enums.js";
 
-export const sendMoneyProviders = ["bKash", "Nagad"] as const;
+export const sendMoneyProvider = "bKash";
 
 const amount = z.int32().min(1);
 const bookingId = z.uuid();
 const sendMoneyFields = {
-  paymentProvider: z.enum(sendMoneyProviders),
+  paymentProvider: z.literal(sendMoneyProvider),
   // Stored in upper case so that the same ID cannot be entered twice.
   transactionId: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{6,30}$/, {
     message: "Enter the transaction ID from the payment message.",

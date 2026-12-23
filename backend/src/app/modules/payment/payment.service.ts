@@ -15,7 +15,7 @@ import {
 } from "../booking/booking.service.js";
 import { advanceAmount, getBalance, type Balance } from "./paymentRules.js";
 import {
-  sendMoneyProviders,
+  sendMoneyProvider,
   type RecordPaymentInput,
   type RefundPaymentInput,
   type SubmitPaymentInput,
@@ -38,23 +38,19 @@ type Payment = Pick<Models.public_Payment, (typeof paymentFields)[number]>;
 type NewPayment = Omit<Payment, "id" | "createdAt">;
 type PaymentResult = { payment: Payment; bookingStatus: BookingStatus; balance: Balance };
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type SendMoneyProvider = (typeof sendMoneyProviders)[number];
 
-function getAccountNumber(provider: SendMoneyProvider): string | undefined {
-  const number = provider === "bKash" ? process.env.BKASH_NUMBER : process.env.NAGAD_NUMBER;
-  return number?.trim() || undefined;
+function getAccountNumber(): string | undefined {
+  return process.env.BKASH_NUMBER?.trim() || undefined;
 }
 
 export function getPaymentInfo(): {
   advanceAmount: number;
-  accounts: { provider: SendMoneyProvider; number: string }[];
+  accounts: { provider: string; number: string }[];
 } {
+  const number = getAccountNumber();
   return {
     advanceAmount,
-    accounts: sendMoneyProviders.flatMap((provider) => {
-      const number = getAccountNumber(provider);
-      return number ? [{ provider, number }] : [];
-    }),
+    accounts: number ? [{ provider: sendMoneyProvider, number }] : [],
   };
 }
 
@@ -138,7 +134,7 @@ function toResult(payment: Payment, booking: Booking, payments: Payment[]): Paym
 }
 
 export async function submitPayment(input: SubmitPaymentInput, userId: string): Promise<PaymentResult> {
-  if (!getAccountNumber(input.paymentProvider)) {
+  if (!getAccountNumber()) {
     throw new AppError(StatusCodes.BAD_REQUEST, "PROVIDER_UNAVAILABLE", `${input.paymentProvider} is not available.`);
   }
 

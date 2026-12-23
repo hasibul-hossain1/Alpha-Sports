@@ -270,7 +270,7 @@ model Payment {
   receivedById    String?       @db.Uuid
   amount          Int
   method          PaymentMethod
-  paymentProvider String?       @db.VarChar(255) // e.g. bKash, Nagad. Null for cash
+  paymentProvider String?       @db.VarChar(255) // bKash. Null for cash
   type            PaymentType
   transactionId   String?       @unique @db.VarChar(255)
   status          PaymentStatus @default(Pending)
@@ -426,7 +426,7 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 - `amount` is always positive. `type` gives the direction.
 - `Due left = totalAmount - sum(Paid Advance and Due) + sum(Paid Refund)`
 - Cash: `method = Cash`, `paymentProvider` null, `receivedById` required.
-- **Online (Decided):** customers use bKash or Nagad send money and submit the transaction ID. There is no payment gateway. The payment stays `Pending` until staff check that the money arrived, then verify or reject it. Staff can correct the amount when verifying.
+- **Online (Decided):** customers use bKash send money and submit the transaction ID. There is no payment gateway. The payment stays `Pending` until staff check that the money arrived, then verify or reject it. Staff can correct the amount when verifying.
 - A transaction ID can be used once. A rejected entry releases its ID.
 - **Advance (Decided):** 500 taka, or the full price when it is lower. Verified payments that reach the advance confirm the booking.
 - While a payment waits for checking, `expiresAt` is null, so the booking keeps its slot. If staff reject the payment or it is below the advance, the customer gets another 10 minutes.
@@ -455,7 +455,7 @@ Ask the owner before building the affected part.
 1. **Do prices differ by sport?** If yes, add a nullable `sportId` to `PricingRule` (null = all sports).
 2. Decided: the advance is 500 taka. See section 9.
 3. Decided: refund rules are in section 9.
-4. Decided: bKash and Nagad send money, checked by staff. See section 9.
+4. Decided: bKash send money, checked by staff. See section 9.
 5. Decided: customers can book up to 7 days ahead. See section 8.
 6. What are the real opening hours, slots and prices? The figures in this file are examples.
 7. Which backend and frontend frameworks? Only Prisma and PostgreSQL are settled.
