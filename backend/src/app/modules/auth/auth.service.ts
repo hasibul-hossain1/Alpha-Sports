@@ -1,0 +1,189 @@
+import { randomUUID } from "node:crypto";
+import { and } from "@prisma/orm-postgres/orm-client";
+import bcrypt from "bcrypt";
+import type { Models } from "../../../prisma/contract.d.js";
+import { db } from "../../../prisma/db.js";
+import { AppError } from "../../errors/AppError.js";
+import { readSession, sessionLifetimeSeconds, signSession, verifyGoogleCredential } from "./auth.tokens.js";
+import type { GoogleSignInInput, SignInInput, SignUpInput } from "./auth.validation.js";
+
+const passwordCost = 12;
+// Give unknown accounts the same bcrypt cost as accounts with a password.
+const dummyPasswordHash = "$2b$12$.....................................................";
+
+const publicUserFields = [
+  "id",
+  "name",
+  "email",
+  "mobileNumber",
+  "role",
+  "status",
+  "avatarUrl",
+  "emailVerifiedAt",
+] as const;
+
+export type AuthUser = Pick<Models.public_User, (typeof publicUserFields)[number]>;
+
+type SignedInSession = {
+  user: AuthUser;
+  accessToken: string;
+  tokenType: "Bearer";
+  expiresIn: number;
+};
+
+function findActiveUser(id: string): Promise<AuthUser | null> {
+  return db.orm.public.User
+    .where((user) => and(user.id.eq(id), user.status.eq("Active"), user.deletedAt.isNull()))
+    .select(...publicUserFields)
+    .first();
+}
+
+function invalidCredentials() {
+  return new AppError(401, "INVALID_CREDENTIALS", "The sign-in credentials are invalid.");
+}
+
+async function startSession(userId: string): Promise<SignedInSession> {
+  const user = await findActiveUser(userId);
+  if (!user) {
+    throw invalidCredentials();
+  }
+
+  const sessionId = randomUUID();
+  const now = new Date();
+  const expiresAt = Math.floor(now.getTime() / 1000) + sessionLifetimeSeconds;
+  const accessToken = await signSession(user.id, sessionId, expiresAt);
+
+  await db.orm.public.AuthSession
+    .where((session) => and(session.userId.eq(user.id), session.expiresAt.lte(now)))
+    .deleteAll();
+  await db.orm.public.AuthSession.create({
+    id: sessionId,
+    userId: user.id,
+    expiresAt: new Date(expiresAt * 1000),
+  });
+
+  return { user, accessToken, tokenType: "Bearer", expiresIn: sessionLifetimeSeconds };
+}
+
+export async function signUp(input: SignUpInput): Promise<AuthUser> {
+  const passwordHash = await bcrypt.hash(input.password, passwordCost);
+  return db.orm.public.User.select(...publicUserFields).create({
+    name: input.name,
+    email: input.email,
+    mobileNumber: input.mobileNumber,
+    passwordHash,
+    role: "Player",
+  });
+}
+
+export async function signIn(input: SignInInput): Promise<SignedInSession> {
+  const user = await db.orm.public.User
+    .where((account) => and(
+      account.email.eq(input.email),
+      account.status.eq("Active"),
+      account.deletedAt.isNull(),
+    ))
+    .select("id", "passwordHash")
+    .first();
+
+  const passwordHash = user?.passwordHash || null;
+  const matches = await bcrypt.compare(input.password, passwordHash ?? dummyPasswordHash);
+  if (!user || !passwordHash || !matches) {
+    throw invalidCredentials();
+  }
+
+  return startSession(user.id);
+}
+
+export async function signInWithGoogle(input: GoogleSignInInput): Promise<SignedInSession> {
+  const identity = await verifyGoogleCredential(input.credential);
+  const linkedUser = await db.orm.public.User
+    .where({ googleSubject: identity.sub })
+    .select("id")
+    .first();
+  if (linkedUser) {
+    return startSession(linkedUser.id);
+  }
+
+  const existingUser = await db.orm.public.User
+    .where({ email: identity.email })
+    .select("id")
+    .first();
+  if (existingUser) {
+    throw new AppError(409, "GOOGLE_LINK_REQUIRED", "Sign in to your existing account and link Google.");
+  }
+
+  // Google is authoritative for Gmail and verified Google Workspace addresses.
+  if (!identity.email.endsWith("@gmail.com") && !identity.hd) {
+    throw new AppError(403, "GOOGLE_SIGN_UP_UNAVAILABLE", "Register with email and password, then link Google.");
+  }
+  if (!input.mobileNumber) {
+    throw new AppError(400, "MOBILE_NUMBER_REQUIRED", "Mobile number is required to create an account.");
+  }
+
+  const user = await db.orm.public.User.select("id").create({
+    name: identity.name ?? identity.email,
+    email: identity.email,
+    emailVerifiedAt: new Date(),
+    mobileNumber: input.mobileNumber,
+    googleSubject: identity.sub,
+    role: "Player",
+  });
+  return startSession(user.id);
+}
+
+export async function linkGoogle(user: AuthUser, credential: string): Promise<AuthUser> {
+  const identity = await verifyGoogleCredential(credential);
+  if (identity.email !== user.email) {
+    throw new AppError(400, "GOOGLE_EMAIL_MISMATCH", "Use a Google account with the same email address.");
+  }
+
+  const account = await db.orm.public.User
+    .where({ id: user.id })
+    .select("googleSubject")
+    .first();
+  if (account?.googleSubject === identity.sub) {
+    return user;
+  }
+
+  const linked = await db.orm.public.User
+    .where((account) => and(
+      account.id.eq(user.id),
+      account.email.eq(identity.email),
+      account.status.eq("Active"),
+      account.deletedAt.isNull(),
+      account.googleSubject.isNull(),
+    ))
+    .select(...publicUserFields)
+    .updateFirst({ googleSubject: identity.sub });
+  if (!linked) {
+    throw new AppError(409, "GOOGLE_LINK_CONFLICT", "This account cannot be linked to that Google account.");
+  }
+  return linked;
+}
+
+export async function getCurrentUser(authorization: string | undefined): Promise<AuthUser | null> {
+  const claims = await readSession(authorization);
+  if (!claims) {
+    return null;
+  }
+
+  const session = await db.orm.public.AuthSession
+    .where((row) => and(
+      row.id.eq(claims.sessionId),
+      row.userId.eq(claims.userId),
+      row.expiresAt.gt(new Date()),
+    ))
+    .select("id")
+    .first();
+  return session ? findActiveUser(claims.userId) : null;
+}
+
+export async function signOut(authorization: string | undefined) {
+  const claims = await readSession(authorization);
+  if (claims) {
+    await db.orm.public.AuthSession
+      .where({ id: claims.sessionId, userId: claims.userId })
+      .deleteAll();
+  }
+}

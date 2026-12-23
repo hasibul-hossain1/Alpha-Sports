@@ -1,0 +1,20 @@
+# Authentication API
+
+All paths below start with `/api/v1/auth`. Send request bodies as JSON. Successful responses have `success`, `message`, and `data`. Errors have `success: false`, `message`, and `error.code`. Validation errors also include `error.details`.
+
+| Method and path | Request | Success response data |
+| --- | --- | --- |
+| `POST /sign-up` | `name`, `email`, `mobileNumber`, `password` | `201` with the new Player profile |
+| `POST /sign-in` | `email`, `password` | `200` with `user`, `accessToken`, `tokenType`, and `expiresIn` in seconds |
+| `POST /google` | Google Identity Services `credential`, plus `mobileNumber` when creating an account | Same fields as password sign-in |
+| `POST /google/link` | `credential` and a valid bearer token | `200` with the updated profile |
+| `GET /me` | Valid bearer token | `200` with `user` |
+| `POST /sign-out` | Bearer token | `200` with `data: null` after the session is revoked. Repeated calls are safe. |
+
+Set `JWT_SECRET` and, for Google routes, `GOOGLE_CLIENT_ID` using [the environment example](../../../../.env.example). Generate the current Prisma contract and apply the auth migration before using the endpoints.
+
+Send the access token in the `Authorization: Bearer <token>` header. A browser client can keep the token in memory for the active page session. The API stores the JWT's session ID, account ID, and expiry in PostgreSQL, which lets sign-out revoke one session without signing the user out on every device. Auth responses use `Cache-Control: no-store`.
+
+Passwords must have at least 15 characters and fit bcrypt's 72-byte input limit. Mobile numbers use E.164 format. Bangladeshi mobile numbers entered as `01XXXXXXXXX` are normalized to `+8801XXXXXXXXX`. Providing a number does not verify ownership of it.
+
+For Google sign-in, POST the ID token from the Google Identity Services JavaScript callback. Existing Google sessions identify the account by Google's stable subject ID. Gmail and Google Workspace accounts can register directly. An existing Alpha Sports account must sign in first and then link the Google account with the same email address.

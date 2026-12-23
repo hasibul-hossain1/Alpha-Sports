@@ -47,7 +47,8 @@ model User {
   email           Varchar(255)        @unique
   mobileNumber    Varchar(255)        @unique
   role            pg.enum(UserRole)   @default("Player")
-  passwordHash    Varchar(255)
+  passwordHash    Varchar(255)?
+  googleSubject   Varchar(255)?       @unique
   avatarUrl       Varchar(255)?
   status          pg.enum(UserStatus) @default("Active")
   emailVerifiedAt DateTime?
@@ -60,6 +61,18 @@ model User {
   receivedPayments Payment[]
   createdSports    Sport[]
   createdSlots     Slot[]
+  authSessions     AuthSession[]
+}
+
+model AuthSession {
+  id        Uuid      @id @onCreate(uuid())
+  userId    Uuid
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 model Sport {

@@ -49,6 +49,8 @@ Permissions (**Default**, except slot and sport management, which is Decided):
 
 **Security:** public signup must never accept `role` from the request. Always create `Player`. Only an Admin can change roles.
 
+**Authentication (Decided):** support email/password and Google sign-in. Require a mobile number when creating an account. Link Google to an existing account only after the user signs in to that account. The API uses JWT bearer tokens and keeps a revocable session record for each token.
+
 ---
 
 ## 3. Tables
@@ -56,6 +58,7 @@ Permissions (**Default**, except slot and sport management, which is Decided):
 | Table | Purpose |
 |---|---|
 | `User` | Players, staff and admins |
+| `AuthSession` | Revocable sessions associated with signed access tokens |
 | `Sport` | Sports a customer can select |
 | `Field` | The field. **Exactly one row**, created by a seed script |
 | `Slot` | Reusable daily time slot with its price |
@@ -130,10 +133,11 @@ enum PaymentStatus {
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   name            String     @db.VarChar(255)
-  email           String     @unique @db.VarChar(255) // OPEN: may become optional
+  email           String     @unique @db.VarChar(255)
   mobileNumber    String     @unique @db.VarChar(255)
   role            UserRole   @default(Player)
-  passwordHash    String     @db.VarChar(255) // OPEN: optional if login is OTP or social only
+  passwordHash    String?    @db.VarChar(255)
+  googleSubject   String?    @unique @db.VarChar(255)
   avatarUrl       String?    @db.VarChar(255)
   status          UserStatus @default(Active)
   emailVerifiedAt DateTime?  @db.Timestamptz
@@ -146,6 +150,18 @@ model User {
   receivedPayments Payment[]
   createdSports    Sport[]
   createdSlots     Slot[]
+  authSessions     AuthSession[]
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 model Sport {
@@ -423,14 +439,12 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 Ask the owner before building the affected part.
 
 1. **Do prices differ by sport?** If yes, add a nullable `sportId` to `PricingRule` (null = all sports).
-2. **Can customers sign up with only a mobile number?** If yes, make `User.email` optional.
-3. **How do users log in: password, mobile OTP or Google?** OTP or Google only means `passwordHash` becomes optional. Mobile OTP also needs `mobileVerifiedAt`, which the owner removed earlier.
-4. How much advance is required to confirm a booking?
-5. What are the cancellation and refund rules?
-6. Which online payment provider will be used?
-7. How far ahead can customers book?
-8. What are the real opening hours, slots and prices? The figures in this file are examples.
-9. Which backend and frontend frameworks? Only Prisma and PostgreSQL are settled.
+2. How much advance is required to confirm a booking?
+3. What are the cancellation and refund rules?
+4. Which online payment provider will be used?
+5. How far ahead can customers book?
+6. What are the real opening hours, slots and prices? The figures in this file are examples.
+7. Which backend and frontend frameworks? Only Prisma and PostgreSQL are settled.
 
 ---
 

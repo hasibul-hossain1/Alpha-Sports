@@ -8,7 +8,7 @@ Players can pay an advance online and settle the rest in cash when they arrive. 
 
 [Booking example](#a-friday-evening-booking) · [Roles](#roles) · [Availability](#availability) · [Pricing](#pricing) · [Payments](#bookings-and-payments) · [Setup](#development-setup)
 
-> **In development** — The current code includes a Next.js starter page and an Express health endpoint. The booking and payment workflows below describe the planned application.
+> **In development** — The current code includes a Next.js starter page, an Express health endpoint, and an authentication API that requires the auth database migration. The booking and payment workflows below describe the planned application.
 
 ## A Friday evening booking
 
@@ -129,3 +129,4 @@ The expected response is `{"status":"ok"}`. This endpoint checks that the API ca
 
 - [Turf Booking System Spec](docs/TURF_BOOKING_SPEC.md) covers the product decisions, database schema, booking rules, and required test cases.
 - [Project Guide](docs/PROJECT_GUIDE.md) explains how to implement these rules in the frontend and API.
+- [Authentication API](backend/src/app/modules/auth/README.md) documents account registration, Google sign-in, protected requests, and token storage.
