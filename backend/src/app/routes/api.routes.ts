@@ -7,6 +7,7 @@ import { paymentRouter } from "../modules/payment/payment.routes.js";
 import { pricingRuleRouter } from "../modules/pricingRule/pricingRule.routes.js";
 import { slotRouter } from "../modules/slot/slot.routes.js";
 import { sportRouter } from "../modules/sport/sport.routes.js";
+import { userRouter } from "../modules/user/user.routes.js";
 
 type RouteMount = {
   path: string;
@@ -24,6 +25,7 @@ const routeMounts: RouteMount[] = [
   { path: "/pricing-rules", router: pricingRuleRouter },
   { path: "/slots", router: slotRouter },
   { path: "/sports", router: sportRouter },
+  { path: "/users", router: userRouter },
 ];
 
 routeMounts.forEach(({ path, router }) => {
