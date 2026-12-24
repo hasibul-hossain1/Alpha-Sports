@@ -227,17 +227,16 @@ export function PenaltyGame() {
 
 // The painted wall behind the goal, with the lamps on top of it.
 function Wall() {
+  // One word on each side of the goal, as wide as the wall there. Smaller screens have no room beside the goal.
+  const word =
+    "absolute inset-y-0 flex w-[calc(50%-20rem)] items-center justify-center font-stencil text-[min(calc((50vw-20rem)/3.4),9.5rem)] font-extrabold text-chalk/85 uppercase max-lg:hidden";
   return (
     <div
       aria-hidden="true"
       className="absolute inset-x-0 top-0 h-[53.8%] bg-[#2a2321] bg-[radial-gradient(45%_110%_at_8%_70%,rgb(194_48_48/0.75),transparent),radial-gradient(45%_110%_at_92%_60%,rgb(34_113_159/0.8),transparent),repeating-linear-gradient(transparent_0_18px,rgb(0_0_0/0.25)_18px_20px)]"
     >
-      <span className="absolute inset-y-0 left-0 flex w-[calc(50%-min(40vw,20rem))] items-center justify-center font-stencil text-[min(9vw,9.5rem)] font-extrabold text-chalk/85 uppercase max-md:hidden">
-        Alpha
-      </span>
-      <span className="absolute inset-y-0 right-0 flex w-[calc(50%-min(40vw,20rem))] items-center justify-center font-stencil text-[min(9vw,9.5rem)] font-extrabold text-chalk/85 uppercase max-md:hidden">
-        Sports
-      </span>
+      <span className={cn(word, "left-0")}>Alpha</span>
+      <span className={cn(word, "right-0")}>Sports</span>
       <span className="absolute inset-x-0 -top-2 flex justify-around">
         {[1, 2, 3, 4].map((lamp) => (
           <span key={lamp} className="relative h-4 w-14 rounded-xs bg-[#fff6dc] sm:h-6 sm:w-24">

@@ -142,7 +142,7 @@ function Wall({ className, lamps, children }: { className: string; lamps: number
       {children}
       <span className="absolute inset-x-0 -top-4 flex justify-around">
         {Array.from({ length: lamps }, (_, index) => (
-          <span key={index} data-lamp className="relative h-9 w-24 rounded-xs bg-[#fff6dc]">
+          <span key={index} data-floodlight className="relative h-9 w-24 rounded-xs bg-[#fff6dc]">
             <span className="absolute top-1/2 left-1/2 size-[420px] -translate-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_244_214/0.75),rgb(255_236_190/0.18)_35%,transparent)]" />
           </span>
         ))}

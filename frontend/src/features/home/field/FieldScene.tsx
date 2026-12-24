@@ -98,7 +98,7 @@ export function FieldScene() {
           .fromTo("[data-world]", { "--rise": 0 }, { "--rise": 1, duration: 0.4, ease: "back.out(2)" }, 2.2)
           // Lights: one lamp after another, and the dark goes away.
           .to("[data-world]", { ...look(3), duration: 0.8, ease: "sine.inOut" }, 2.9)
-          .fromTo("[data-lamp]", { opacity: 0.04 }, { opacity: 1, duration: 0.06, stagger: 0.06 }, 3.1)
+          .fromTo("[data-floodlight]", { opacity: 0.04 }, { opacity: 1, duration: 0.06, stagger: 0.06 }, 3.1)
           .fromTo("[data-dusk]", { opacity: 0.45 }, { opacity: 0, duration: 0.55 }, 3.1)
           .fromTo("[data-pools]", { opacity: 0 }, { opacity: 1, duration: 0.55 }, 3.1)
           // Players: they run in, and red scores.
