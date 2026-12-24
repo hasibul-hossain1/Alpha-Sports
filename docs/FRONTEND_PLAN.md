@@ -122,7 +122,19 @@ getPaymentHold(booking: { createdAt: Date; expiresAt: Date }, now: Date): Date  
 
 - [x] Floodlight opening, painted headline, today's slots, rolling ball, venue facts, rules, footer. Reduced motion shows the finished state.
 
-### Task 11: checks
+### Task 11: a longer home page to play with
+
+One folder in `features/home/` for each part. Rules and positions are plain functions (`rules.ts`, `places.ts`, `sky.ts`), and drawing and physics have files of their own.
+
+- [x] `field/`: the field is put together in 3D while the visitor scrolls.
+- [x] `penalty/`: five shots, and a keeper who learns.
+- [x] `day/`: a ball to pull through the day's real slots, under a sky that follows the time.
+- [x] `teams/`: names on a board, mixed into two teams, moved by hand or with the arrow keys.
+- [x] `wall/`: a wall to spray, with a can that shows how.
+- [x] `grass/`: grass that parts for the mouse, and a ball to kick.
+- [x] Each part at 360, 390, 768, 1440, and 1920 px, with the keyboard, and with reduced motion.
+
+### Task 12: checks
 
 - [x] Type check, lint, build, and every page at 390, 768, and 1440 px for each role.
 - [x] Keyboard use, focus, contrast, and the Review focus list.
