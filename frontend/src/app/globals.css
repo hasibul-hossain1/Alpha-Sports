@@ -8,6 +8,12 @@
 /* For the opening of the home page: it only plays when scripts run and the visitor allows motion. */
 @custom-variant opening (@media (prefers-reduced-motion: no-preference) and (scripting: enabled));
 
+/* For the 3D field on the home page: stands a flat picture on the grass and keeps it turned to the visitor. */
+@utility facing {
+  transform-origin: bottom;
+  transform: rotateZ(calc(-1 * (var(--turn) + var(--spin)))) rotateX(-90deg);
+}
+
 /* The colours come from the venue: painted walls, grass under floodlights, and chalk lines. */
 :root {
   --chalk: #f3f6ee;
