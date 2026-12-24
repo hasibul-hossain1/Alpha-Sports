@@ -31,7 +31,7 @@ export function DashboardSidebar() {
         <Link
           href="/"
           aria-label="Alpha Sports website"
-          className="overflow-hidden rounded-md px-0.5 whitespace-nowrap text-chalk outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="flex overflow-hidden rounded-md px-0.5 whitespace-nowrap text-chalk outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <Logo />
         </Link>
