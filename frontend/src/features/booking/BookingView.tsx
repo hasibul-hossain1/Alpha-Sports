@@ -1,0 +1,161 @@
+"use client";
+
+import { ArrowLeftIcon } from "lucide-react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { ErrorState } from "@/components/data/ErrorState";
+import { PageHeader } from "@/components/PageHeader";
+import { Line, Panel } from "@/components/Panel";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useUser } from "@/features/auth/UserContext";
+import { PaymentHistory } from "@/features/payment/PaymentHistory";
+import { PaymentReturnNotice } from "@/features/payment/PaymentReturnNotice";
+import { PayOnline } from "@/features/payment/PayOnline";
+import { formatDateTime, formatLongDate, getDhakaDate } from "@/lib/date";
+import { formatMoney } from "@/lib/money";
+import { useGetBookingQuery } from "./bookingApi";
+import { CancelBooking } from "./CancelBooking";
+import { HoldCountdown } from "./HoldCountdown";
+import { formatTimeRange } from "./slotTime";
+import { StatusBadge } from "./StatusBadge";
+import type { Balance, BookingDetails } from "./types";
+
+export function BookingView() {
+  const { bookingId } = useParams<{ bookingId: string }>();
+  const paymentResult = useSearchParams().get("payment");
+  const { currentData: booking, error, refetch } = useGetBookingQuery(bookingId, { refetchOnFocus: true });
+
+  return (
+    <>
+      <Button asChild variant="ghost" className="-my-4 -ml-3 w-fit">
+        <Link href="/dashboard/bookings">
+          <ArrowLeftIcon /> Bookings
+        </Link>
+      </Button>
+      {booking ? (
+        <>
+          {booking.status === "Pending" && <RefreshWhileWaiting bookingId={bookingId} />}
+          <PageHeader
+            title={formatLongDate(getDhakaDate(booking.startAt))}
+            description={
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <StatusBadge status={booking.status} />
+                <span>
+                  {formatTimeRange(booking)}, {booking.sport?.name}
+                </span>
+              </span>
+            }
+          />
+          <PaymentReturnNotice result={paymentResult} booking={booking} />
+          <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+            <div className="flex flex-col gap-6">
+              <NextStep booking={booking} onHoldEnd={refetch} />
+              <Panel title="Payments">
+                <PaymentHistory bookingId={booking.id} />
+              </Panel>
+            </div>
+            <div className="flex flex-col gap-6">
+              <Panel title="Price">
+                <Amounts booking={booking} />
+              </Panel>
+              <Panel title="Booking">
+                <dl className="flex flex-col gap-2 text-sm">
+                  <Line term="Booked for">{booking.customerName}</Line>
+                  <Line term="Phone">{booking.customerPhone}</Line>
+                  <Line term="Booked on">{formatDateTime(booking.createdAt)}</Line>
+                </dl>
+                <CustomerCancel booking={booking} />
+              </Panel>
+            </div>
+          </div>
+        </>
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
+      ) : (
+        <>
+          <Skeleton className="h-16 w-80 max-w-full" />
+          <Skeleton className="h-72" />
+        </>
+      )}
+    </>
+  );
+}
+
+// A payment can arrive without the customer doing anything on this page.
+function RefreshWhileWaiting({ bookingId }: { bookingId: string }) {
+  useGetBookingQuery(bookingId, { pollingInterval: 15_000 });
+  return null;
+}
+
+// What the customer should do now, if anything.
+function NextStep({ booking, onHoldEnd }: { booking: BookingDetails; onHoldEnd: () => void }) {
+  const user = useUser();
+  const { status, expiresAt, balance } = booking;
+  if (booking.userId !== user.id) return null;
+
+  if (status === "Pending" && expiresAt) {
+    return (
+      <Panel title="Pay to book this time">
+        <HoldCountdown expiresAt={expiresAt} onEnd={onHoldEnd} />
+        <PayOnline booking={booking} />
+      </Panel>
+    );
+  }
+  if (status === "Pending") {
+    return (
+      <Panel title="Your payment is being checked">
+        <p className="text-sm">The turf is looking at your payment. Your time stays held until they are done.</p>
+      </Panel>
+    );
+  }
+  if ((status === "Confirmed" || status === "Completed") && balance.dueLeft > 0) {
+    return (
+      <Panel title={`${formatMoney(balance.dueLeft)} left to pay`}>
+        <p className="text-sm">Pay in cash at the turf, or pay online now.</p>
+        <PayOnline booking={booking} />
+      </Panel>
+    );
+  }
+  if (status === "Expired") {
+    return (
+      <Panel title="The hold has ended">
+        <p className="text-sm">This time was not paid for within 10 minutes, so it is open to others again.</p>
+        <Button asChild className="w-fit">
+          <Link href={`/book?date=${getDhakaDate(booking.startAt)}`}>See free times</Link>
+        </Button>
+      </Panel>
+    );
+  }
+  return null;
+}
+
+function Amounts({ booking: { balance, cancellationFee, status } }: { booking: BookingDetails }) {
+  return (
+    <dl className="flex flex-col gap-2 text-sm">
+      <Line term="Price">{formatMoney(balance.totalAmount)}</Line>
+      <Line term="Paid">{formatMoney(balance.paid)}</Line>
+      {balance.refunded > 0 && <Line term="Returned">{formatMoney(balance.refunded)}</Line>}
+      {status === "Cancelled" && balance.paid > 0 && (
+        <Line term="Cancellation fee">{formatMoney(cancellationFee ?? 0)}</Line>
+      )}
+      <ResultLine balance={balance} />
+    </dl>
+  );
+}
+
+function ResultLine({ balance }: { balance: Balance }) {
+  const [term, amount] =
+    balance.refundable > 0 ? ["To be returned", balance.refundable] : ["Left to pay", balance.dueLeft];
+  return (
+    <div className="mt-1 border-t pt-3 text-base">
+      <Line term={term}>{formatMoney(amount)}</Line>
+    </div>
+  );
+}
+
+function CustomerCancel({ booking }: { booking: BookingDetails }) {
+  const user = useUser();
+  const isActive = booking.status === "Pending" || booking.status === "Confirmed";
+  return user.role === "Player" && isActive ? <CancelBooking booking={booking} /> : null;
+}
