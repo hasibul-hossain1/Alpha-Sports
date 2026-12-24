@@ -5,11 +5,14 @@ import { ForgetOnLeave } from "@/features/auth/ForgetOnLeave";
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid flex-1 lg:grid-cols-[minmax(0,34rem)_1fr]">
-      <main className="flex w-full flex-col justify-center gap-8 px-5 py-12 sm:px-12 lg:min-h-[44rem]">
-        <Suspense fallback={<FormSkeleton />}>
-          <ForgetOnLeave>{children}</ForgetOnLeave>
-        </Suspense>
+    <div className="grid flex-1 lg:grid-cols-[minmax(0,31rem)_1fr]">
+      <main className="flex flex-col items-center justify-center px-5 py-12 sm:px-12 lg:min-h-[44rem]">
+        {/* As wide as Google's button can be, so that the button lines up with the fields. */}
+        <div className="flex w-full max-w-[400px] flex-col gap-8">
+          <Suspense fallback={<FormSkeleton />}>
+            <ForgetOnLeave>{children}</ForgetOnLeave>
+          </Suspense>
+        </div>
       </main>
       <div className="relative hidden lg:block">
         <Image
