@@ -1,10 +1,10 @@
-import { CalendarDaysIcon, HouseIcon, type LucideIcon } from "lucide-react";
+import { CalendarDaysIcon, CalendarPlusIcon, HouseIcon, ShieldCheckIcon, type LucideIcon } from "lucide-react";
 import type { UserRole } from "@/features/auth/types";
 
 type Page = { title: string; href: string; icon: LucideIcon; roles: UserRole[] };
 type Section = { title: string; pages: Page[] };
 
-const everyone: UserRole[] = ["Player", "Staff", "Admin"];
+const staff: UserRole[] = ["Staff", "Admin"];
 
 // The one list of dashboard pages and who can open them. The sidebar and the access check both read it.
 // The API enforces the same roles, so this list only decides what people see.
@@ -12,9 +12,17 @@ const sections: Section[] = [
   {
     title: "Bookings",
     pages: [
-      { title: "Overview", href: "/dashboard", icon: HouseIcon, roles: everyone },
+      { title: "Overview", href: "/dashboard", icon: HouseIcon, roles: ["Player"] },
+      { title: "Today", href: "/dashboard", icon: HouseIcon, roles: staff },
       { title: "My bookings", href: "/dashboard/bookings", icon: CalendarDaysIcon, roles: ["Player"] },
-      { title: "All bookings", href: "/dashboard/bookings", icon: CalendarDaysIcon, roles: ["Staff", "Admin"] },
+      { title: "All bookings", href: "/dashboard/bookings", icon: CalendarDaysIcon, roles: staff },
+      { title: "New booking", href: "/dashboard/bookings/new", icon: CalendarPlusIcon, roles: staff },
+    ],
+  },
+  {
+    title: "Money",
+    pages: [
+      { title: "Payments to check", href: "/dashboard/payments/pending", icon: ShieldCheckIcon, roles: staff },
     ],
   },
 ];

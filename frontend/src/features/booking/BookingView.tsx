@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Line, Panel } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isStaff } from "@/features/auth/types";
 import { useUser } from "@/features/auth/UserContext";
 import { PaymentHistory } from "@/features/payment/PaymentHistory";
 import { PaymentReturnNotice } from "@/features/payment/PaymentReturnNotice";
@@ -15,13 +16,15 @@ import { PayOnline } from "@/features/payment/PayOnline";
 import { formatDateTime, formatLongDate, getDhakaDate } from "@/lib/date";
 import { formatMoney } from "@/lib/money";
 import { useGetBookingQuery } from "./bookingApi";
-import { CancelBooking } from "./CancelBooking";
+import { CancelMyBooking } from "./CancelBooking";
 import { HoldCountdown } from "./HoldCountdown";
 import { formatTimeRange } from "./slotTime";
+import { StaffActions } from "./StaffActions";
 import { StatusBadge } from "./StatusBadge";
 import type { Balance, BookingDetails } from "./types";
 
 export function BookingView() {
+  const user = useUser();
   const { bookingId } = useParams<{ bookingId: string }>();
   const paymentResult = useSearchParams().get("payment");
   const { currentData: booking, error, refetch } = useGetBookingQuery(bookingId, { refetchOnFocus: true });
@@ -50,7 +53,7 @@ export function BookingView() {
           <PaymentReturnNotice result={paymentResult} booking={booking} />
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
             <div className="flex flex-col gap-6">
-              <NextStep booking={booking} onHoldEnd={refetch} />
+              {isStaff(user) ? <StaffActions booking={booking} /> : <NextStep booking={booking} onHoldEnd={refetch} />}
               <Panel title="Payments">
                 <PaymentHistory bookingId={booking.id} />
               </Panel>
@@ -62,10 +65,15 @@ export function BookingView() {
               <Panel title="Booking">
                 <dl className="flex flex-col gap-2 text-sm">
                   <Line term="Booked for">{booking.customerName}</Line>
-                  <Line term="Phone">{booking.customerPhone}</Line>
+                  <Line term="Phone">
+                    <a href={`tel:${booking.customerPhone}`}>{booking.customerPhone}</a>
+                  </Line>
                   <Line term="Booked on">{formatDateTime(booking.createdAt)}</Line>
+                  {booking.userId === null && <Line term="Entered by">{booking.createdBy?.name ?? "Staff"}</Line>}
                 </dl>
-                <CustomerCancel booking={booking} />
+                {!isStaff(user) && (booking.status === "Pending" || booking.status === "Confirmed") && (
+                  <CancelMyBooking booking={booking} />
+                )}
               </Panel>
             </div>
           </div>
@@ -90,10 +98,7 @@ function RefreshWhileWaiting({ bookingId }: { bookingId: string }) {
 
 // What the customer should do now, if anything.
 function NextStep({ booking, onHoldEnd }: { booking: BookingDetails; onHoldEnd: () => void }) {
-  const user = useUser();
   const { status, expiresAt, balance } = booking;
-  if (booking.userId !== user.id) return null;
-
   if (status === "Pending" && expiresAt) {
     return (
       <Panel title="Pay to book this time">
@@ -152,10 +157,4 @@ function ResultLine({ balance }: { balance: Balance }) {
       <Line term={term}>{formatMoney(amount)}</Line>
     </div>
   );
-}
-
-function CustomerCancel({ booking }: { booking: BookingDetails }) {
-  const user = useUser();
-  const isActive = booking.status === "Pending" || booking.status === "Confirmed";
-  return user.role === "Player" && isActive ? <CancelBooking booking={booking} /> : null;
 }

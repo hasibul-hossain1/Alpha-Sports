@@ -1,12 +1,8 @@
 import { z } from "zod";
+import { mobileNumber } from "@/lib/schemas";
 
 // The same rules as the API, so mistakes show up before anything is sent.
 const email = z.email("Enter an email address, like rafi@example.com.");
-
-export const mobileNumber = z
-  .string()
-  .trim()
-  .regex(/^(01[3-9]\d{8}|\+[1-9]\d{6,14})$/, "Enter a mobile number, like 01712345678.");
 
 const newPassword = z
   .string()

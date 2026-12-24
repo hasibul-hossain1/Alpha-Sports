@@ -1,32 +1,74 @@
 "use client";
 
+import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { useNow } from "@/lib/useNow";
 import { useCancelBookingMutation } from "./bookingApi";
+import { getKeptAmount, isInCustomerTime } from "./cancellation";
 import type { BookingDetails } from "./types";
 
-const customerNoticeMs = 24 * 60 * 60 * 1000;
-
-// A customer can cancel until 24 hours before the start. The turf then keeps half of the advance.
-export function CancelBooking({ booking }: { booking: BookingDetails }) {
+// A customer can cancel until 24 hours before the start.
+export function CancelMyBooking({ booking }: { booking: BookingDetails }) {
   const now = useNow(30_000);
-  const [cancelBooking] = useCancelBookingMutation();
-  const { advanceRequired, paid, refunded } = booking.balance;
-
   if (Date.parse(booking.endAt) <= now) return null;
-  if (Date.parse(booking.startAt) - now < customerNoticeMs) {
+  if (!isInCustomerTime(booking, now)) {
     return (
       <p className="text-sm text-muted-foreground">
         This game starts in less than 24 hours, so it cannot be cancelled here. Call the turf for help.
       </p>
     );
   }
+  return <CancelDialog booking={booking} kept={getKeptAmount(booking, "customer", now)} />;
+}
 
-  const paidNow = paid - refunded;
-  const kept = Math.min(paidNow, Math.floor(advanceRequired / 2));
+// Staff can cancel at any time. Who asked for it decides how much money goes back.
+export function CancelForCustomer({ booking }: { booking: BookingDetails }) {
+  const now = useNow(30_000);
+  const [askedByCustomer, setAskedByCustomer] = useState(true);
+  const reasons = [
+    { label: "The customer asked for it", isByCustomer: true },
+    { label: "The turf cannot offer this time", isByCustomer: false },
+  ];
+
+  return (
+    <CancelDialog
+      booking={booking}
+      kept={getKeptAmount(booking, askedByCustomer ? "customer" : "turf", now)}
+      requestedByCustomer={askedByCustomer}
+    >
+      <fieldset className="flex flex-col gap-2 text-sm">
+        <legend className="mb-2 font-medium">Why is it cancelled?</legend>
+        {reasons.map(({ label, isByCustomer }) => (
+          <label key={label} className="flex items-center gap-2.5 py-1">
+            <input
+              type="radio"
+              name="reason"
+              checked={askedByCustomer === isByCustomer}
+              onChange={() => setAskedByCustomer(isByCustomer)}
+              className="size-4 accent-turf"
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+    </CancelDialog>
+  );
+}
+
+type CancelDialogProps = {
+  booking: BookingDetails;
+  kept: number;
+  requestedByCustomer?: boolean;
+  children?: React.ReactNode;
+};
+
+function CancelDialog({ booking, kept, requestedByCustomer, children }: CancelDialogProps) {
+  const [cancelBooking] = useCancelBookingMutation();
+  const paid = booking.balance.paid - booking.balance.refunded;
+
   return (
     <ConfirmDialog
       trigger={
@@ -36,16 +78,18 @@ export function CancelBooking({ booking }: { booking: BookingDetails }) {
       }
       title="Cancel this booking?"
       description={
-        paidNow > 0
-          ? `The turf keeps ${formatMoney(kept)} and returns ${formatMoney(paidNow - kept)} to you. Someone else can then book this time.`
-          : "You have not paid anything, so nothing is owed. Someone else can then book this time."
+        paid > 0
+          ? `The turf keeps ${formatMoney(kept)} and returns ${formatMoney(paid - kept)} to the customer. Someone else can then book this time.`
+          : "Nothing has been paid, so nothing is owed. Someone else can then book this time."
       }
       action="Cancel booking"
       isDestructive
       onConfirm={async () => {
-        await cancelBooking({ id: booking.id }).unwrap();
+        await cancelBooking({ id: booking.id, requestedByCustomer }).unwrap();
         toast.success("Booking cancelled.");
       }}
-    />
+    >
+      {children}
+    </ConfirmDialog>
   );
 }

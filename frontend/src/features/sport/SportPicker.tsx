@@ -4,9 +4,9 @@ import { ErrorState } from "@/components/data/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useListSportsQuery } from "./sportApi";
 
-type SportPickerProps = { selected: string | null; onSelect: (sportId: string) => void };
+type SportPickerProps = { label: string; selected: string | null; onSelect: (sportId: string) => void };
 
-export function SportPicker({ selected, onSelect }: SportPickerProps) {
+export function SportPicker({ label, selected, onSelect }: SportPickerProps) {
   const { data: sports, error, refetch } = useListSportsQuery("active");
   if (error && !sports) return <ErrorState error={error} onRetry={refetch} />;
   if (!sports) return <Skeleton className="h-10" />;
@@ -14,7 +14,7 @@ export function SportPicker({ selected, onSelect }: SportPickerProps) {
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium">What are you playing?</legend>
+      <legend className="mb-2 text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {sports.map((sport) => (
           <label

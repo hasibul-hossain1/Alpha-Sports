@@ -140,7 +140,7 @@ function BookingPanel({ slot, date, advance }: { slot: AvailableSlot; date: stri
         </Button>
       ) : (
         <>
-          <SportPicker selected={sportId} onSelect={(id) => dispatch(sportPicked(id))} />
+          <SportPicker label="What are you playing?" selected={sportId} onSelect={(id) => dispatch(sportPicked(id))} />
           {isLoadingUser ? (
             <Skeleton className="h-11" />
           ) : user ? (

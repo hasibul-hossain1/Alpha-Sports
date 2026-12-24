@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import { FormError } from "@/components/form/FormError";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import {
@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useDialogOpen } from "@/lib/useDialogOpen";
 import { toApiError } from "@/store/api";
 
 type ConfirmDialogProps = {
@@ -29,12 +30,9 @@ type ConfirmDialogProps = {
 
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const { trigger, title, description, action, onConfirm, isDestructive = false, children } = props;
-  const [isOpen, setOpen] = useState(false);
+  const [isOpen, setOpen] = useDialogOpen();
   const [isPending, setPending] = useState(false);
   const [problem, setProblem] = useState<string>();
-
-  // Next.js keeps a page mounted for a while after leaving it. Without this the dialog would still be open on return.
-  useLayoutEffect(() => () => setOpen(false), []);
 
   const confirm = async () => {
     setPending(true);
