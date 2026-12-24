@@ -18,7 +18,12 @@ export function SmoothScroll() {
     gsap.ticker.add(update);
     gsap.ticker.lagSmoothing(0);
 
+    // The page changes its height when data arrives, and every animation further down then starts at another place.
+    const pageSize = new ResizeObserver(() => ScrollTrigger.refresh(true));
+    pageSize.observe(document.body);
+
     return () => {
+      pageSize.disconnect();
       gsap.ticker.remove(update);
       lenis.destroy();
     };

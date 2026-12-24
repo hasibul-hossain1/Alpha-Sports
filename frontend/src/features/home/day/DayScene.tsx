@@ -166,7 +166,7 @@ export function DaySceneSkeleton() {
     <div aria-hidden="true">
       <Heading />
       <Skeleton className="h-[clamp(20rem,28vw,44rem)] rounded-none" />
-      <div className="h-90 bg-wall" />
+      <div className="h-91 bg-wall md:h-68" />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useGetFieldQuery } from "@/features/field/fieldApi";
 import { useListSportsQuery } from "@/features/sport/sportApi";
 import { formatTimeOfDay } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { SprayWall } from "./SprayWall";
 
 // The sports are stencilled on the wall, like the portraits in the photo.
 export function Wall() {
@@ -13,14 +14,12 @@ export function Wall() {
   const { data: field } = useGetFieldQuery();
 
   return (
-    <section className="relative isolate overflow-hidden bg-wall text-chalk">
-      <Spray className="-top-24 left-0 text-spray-red md:-left-32" />
-      <Spray className="-right-56 -bottom-40 text-spray-blue md:right-[36%]" />
-      <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-[3fr_2fr] md:gap-16 md:py-24">
+    <SprayWall>
+      <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-[3fr_2fr] md:gap-16 md:py-24">
         <div className="flex flex-col gap-5">
           <h2 className="text-3xl sm:text-4xl">What you can play</h2>
           {isLoading ? (
-            <Skeleton className="h-52 bg-chalk/10 lg:h-90" />
+            <Skeleton className="h-17 bg-chalk/10 sm:h-23 lg:h-30" />
           ) : (
             <ul className="font-stencil text-7xl leading-[0.95] font-extrabold break-words uppercase sm:text-8xl lg:text-9xl">
               {sports.map((sport) => (
@@ -37,8 +36,10 @@ export function Wall() {
           <Fact term="Under a roof">Rain does not stop a game.</Fact>
           <Fact term="Floodlit">Late games are as bright as morning ones.</Fact>
         </dl>
+        <Spray className="-top-24 left-0 text-spray-red md:-left-32" />
+        <Spray className="-right-56 -bottom-40 text-spray-blue md:right-[36%]" />
       </div>
-    </section>
+    </SprayWall>
   );
 }
 
@@ -56,7 +57,7 @@ function Fact({ term, children }: { term: string; children: React.ReactNode }) {
 function Spray({ className }: { className: string }) {
   const id = useId();
   return (
-    <svg aria-hidden="true" viewBox="0 0 400 400" className={cn("absolute -z-10 w-[26rem] max-w-none md:w-[44rem]", className)}>
+    <svg aria-hidden="true" viewBox="0 0 400 400" className={cn("absolute -z-20 w-[26rem] max-w-none md:w-[44rem]", className)}>
       <defs>
         <radialGradient id={`${id}cloud`}>
           <stop offset="0.15" stopOpacity="0.8" />

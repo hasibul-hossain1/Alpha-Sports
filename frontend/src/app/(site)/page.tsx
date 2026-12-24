@@ -10,7 +10,7 @@ import { FreeTimes, FreeTimesSkeleton } from "@/features/home/FreeTimes";
 import { Hero } from "@/features/home/Hero";
 import { PenaltyGame } from "@/features/home/penalty/PenaltyGame";
 import { TeamMaker } from "@/features/home/teams/TeamMaker";
-import { Wall } from "@/features/home/Wall";
+import { Wall } from "@/features/home/wall/Wall";
 
 export const metadata: Metadata = { title: { absolute: "Alpha Sports | Book the indoor turf online" } };
 
