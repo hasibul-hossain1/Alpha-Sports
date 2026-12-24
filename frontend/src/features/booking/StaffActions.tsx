@@ -23,24 +23,20 @@ export function StaffActions({ booking }: { booking: BookingDetails }) {
   const { status, balance } = booking;
   const isOpen = status === "Pending" || status === "Confirmed";
   const isBeingChecked = status === "Pending" && booking.expiresAt === null;
+  const isRefundDue = balance.refundable > 0;
+  if (!isOpen && balance.dueLeft === 0 && !isRefundDue) return null;
 
-  if (balance.refundable > 0) {
-    return (
-      <Panel title={`${formatMoney(balance.refundable)} to return`}>
-        {user.role === "Admin" ? (
-          <div>
-            <RecordRefund booking={booking} />
-          </div>
-        ) : (
-          <p className="text-sm">An admin returns the money to the customer.</p>
-        )}
-      </Panel>
-    );
-  }
-  if (!isOpen && balance.dueLeft === 0) return null;
+  const title = isRefundDue
+    ? `${formatMoney(balance.refundable)} to return`
+    : balance.dueLeft > 0
+      ? `${formatMoney(balance.dueLeft)} to collect`
+      : "Fully paid";
 
   return (
-    <Panel title={balance.dueLeft > 0 ? `${formatMoney(balance.dueLeft)} to collect` : "Fully paid"}>
+    <Panel title={title}>
+      {isRefundDue && user.role !== "Admin" && (
+        <p className="text-sm">An admin returns the money to the customer.</p>
+      )}
       {isBeingChecked && (
         <p className="text-sm">
           An online payment for this booking needs a check first.{" "}
@@ -49,7 +45,8 @@ export function StaffActions({ booking }: { booking: BookingDetails }) {
           </Link>
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        {isRefundDue && user.role === "Admin" && <RecordRefund booking={booking} />}
         {balance.dueLeft > 0 && <RecordCash booking={booking} />}
         {status === "Pending" && (
           <ConfirmDialog

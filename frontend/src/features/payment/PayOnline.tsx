@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
+import { CallTurf } from "@/components/CallTurf";
 import { SubmitButton } from "@/components/form/SubmitButton";
 import { formatMoney } from "@/lib/money";
 import { toApiError } from "@/store/api";
@@ -17,10 +18,16 @@ export function PayOnline({ booking }: { booking: BookingDetails }) {
   const isUnpaidHold = booking.status === "Pending";
   const choices = isUnpaidHold && advanceLeft < dueLeft ? [advanceLeft, dueLeft] : [dueLeft];
   const [chosen, setChosen] = useState<number>();
+  const name = useId();
   const amount = chosen !== undefined && choices.includes(chosen) ? chosen : (choices[0] ?? 0);
 
   if (info && !info.acceptsOnlinePayment) {
-    return <p className="text-sm">Online payment is off right now. Call the turf to keep this booking.</p>;
+    if (!isUnpaidHold) return <p className="text-sm">Pay in cash at the turf.</p>;
+    return (
+      <p className="text-sm">
+        Online payment is off right now. <CallTurf /> to keep this booking.
+      </p>
+    );
   }
 
   const pay = async () => {
@@ -34,6 +41,7 @@ export function PayOnline({ booking }: { booking: BookingDetails }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {!isUnpaidHold && <p className="text-sm">Pay in cash at the turf, or pay online now.</p>}
       {choices.length > 1 && (
         <fieldset className="grid gap-2 sm:grid-cols-2">
           <legend className="mb-2 text-sm font-medium">How much do you want to pay now?</legend>
@@ -44,7 +52,7 @@ export function PayOnline({ booking }: { booking: BookingDetails }) {
             >
               <input
                 type="radio"
-                name="amount"
+                name={name}
                 checked={choice === amount}
                 onChange={() => setChosen(choice)}
                 className="size-4 accent-turf outline-none"

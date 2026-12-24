@@ -5,35 +5,35 @@ import { formatMoney } from "@/lib/money";
 
 type Notice = { title: string; text: string; isProblem?: boolean };
 
-// What to tell a customer who has just come back from SSLCommerz. The API sends the result in the address.
-function getNotice(result: string | null, booking: BookingDetails): Notice | null {
-  const isWaiting = booking.status === "Pending";
-  if (result === "paid" && booking.status === "Expired") {
+// What to tell a customer who has just come back from SSLCommerz. The API sends the result in the address, which stays
+// there when the booking changes, so the booking decides whether the result still means something.
+function getNotice(result: string | null, { status, balance }: BookingDetails): Notice | null {
+  const isReserved = status === "Confirmed" || status === "Completed";
+  if (result === "paid" && isReserved) {
+    return {
+      title: "Payment received",
+      text: status === "Confirmed" ? "Your time is booked. See you on the field." : "Thank you for playing.",
+    };
+  }
+  if (result === "paid" && status === "Expired" && balance.refundable > 0) {
     return {
       title: "Your payment arrived after the hold ended",
-      text: `Someone else has this time now. The turf will return ${formatMoney(booking.balance.refundable)} to you.`,
+      text: `Someone else has this time now. The turf will return ${formatMoney(balance.refundable)} to you.`,
       isProblem: true,
     };
   }
-  if (result === "paid") return { title: "Payment received", text: "Your time is booked. See you on the field." };
-  if (result === "review" && isWaiting) {
-    return {
-      title: "Your payment is being checked",
-      text: "SSLCommerz asked the turf to look at this payment. Your time stays held until they do.",
-    };
-  }
-  if (result === "unconfirmed" && isWaiting) {
+
+  const canStillPay = status === "Pending" || (isReserved && balance.dueLeft > 0);
+  if (!canStillPay) return null;
+  const options = isReserved ? "You can try again, or pay in cash at the turf." : "You can pay while the time is held.";
+  if (result === "unconfirmed") {
     return {
       title: "Waiting for SSLCommerz to confirm the payment",
       text: "This page updates by itself. If money left your account, do not pay again.",
     };
   }
-  if (result === "failed" && isWaiting) {
-    return { title: "The payment did not go through", text: "You can try again while the time is held.", isProblem: true };
-  }
-  if (result === "cancelled" && isWaiting) {
-    return { title: "You stopped the payment", text: "Nothing was charged. You can pay while the time is held." };
-  }
+  if (result === "failed") return { title: "The payment did not go through", text: options, isProblem: true };
+  if (result === "cancelled") return { title: "You stopped the payment", text: `Nothing was charged. ${options}` };
   return null;
 }
 

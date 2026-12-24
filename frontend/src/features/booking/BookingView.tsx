@@ -12,6 +12,7 @@ import { isStaff } from "@/features/auth/types";
 import { useUser } from "@/features/auth/UserContext";
 import { PaymentHistory } from "@/features/payment/PaymentHistory";
 import { PaymentReturnNotice } from "@/features/payment/PaymentReturnNotice";
+import { useGetBookingPaymentsQuery } from "@/features/payment/paymentApi";
 import { PayOnline } from "@/features/payment/PayOnline";
 import { formatDateTime, formatLongDate, getDhakaDate } from "@/lib/date";
 import { formatMoney } from "@/lib/money";
@@ -28,6 +29,7 @@ export function BookingView() {
   const { bookingId } = useParams<{ bookingId: string }>();
   const paymentResult = useSearchParams().get("payment");
   const { currentData: booking, error, refetch } = useGetBookingQuery(bookingId, { refetchOnFocus: true });
+  const isUnconfirmed = paymentResult === "unconfirmed" && booking !== undefined && booking.balance.dueLeft > 0;
 
   return (
     <>
@@ -38,7 +40,7 @@ export function BookingView() {
       </Button>
       {booking ? (
         <>
-          {booking.status === "Pending" && <RefreshWhileWaiting bookingId={bookingId} />}
+          {(booking.status === "Pending" || isUnconfirmed) && <RefreshWhileWaiting bookingId={bookingId} />}
           <PageHeader
             title={formatLongDate(getDhakaDate(booking.startAt))}
             description={
@@ -53,7 +55,11 @@ export function BookingView() {
           <PaymentReturnNotice result={paymentResult} booking={booking} />
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
             <div className="flex flex-col gap-6">
-              {isStaff(user) ? <StaffActions booking={booking} /> : <NextStep booking={booking} onHoldEnd={refetch} />}
+              {isStaff(user) ? (
+                <StaffActions booking={booking} />
+              ) : (
+                <NextStep booking={booking} isUnconfirmed={isUnconfirmed} onHoldEnd={refetch} />
+              )}
               <Panel title="Payments">
                 <PaymentHistory bookingId={booking.id} />
               </Panel>
@@ -96,9 +102,18 @@ function RefreshWhileWaiting({ bookingId }: { bookingId: string }) {
   return null;
 }
 
+type NextStepProps = {
+  booking: BookingDetails;
+  // The customer came back from SSLCommerz, which has not said yet whether the money arrived.
+  isUnconfirmed: boolean;
+  onHoldEnd: () => void;
+};
+
 // What the customer should do now, if anything.
-function NextStep({ booking, onHoldEnd }: { booking: BookingDetails; onHoldEnd: () => void }) {
+function NextStep({ booking, isUnconfirmed, onHoldEnd }: NextStepProps) {
+  const { data } = useGetBookingPaymentsQuery(booking.id);
   const { status, expiresAt, balance } = booking;
+  const isReserved = status === "Confirmed" || status === "Completed";
   if (status === "Pending" && expiresAt) {
     return (
       <Panel title="Pay to book this time">
@@ -107,18 +122,24 @@ function NextStep({ booking, onHoldEnd }: { booking: BookingDetails; onHoldEnd: 
       </Panel>
     );
   }
-  if (status === "Pending") {
+  if (status === "Pending" || (isReserved && data?.payments.some((payment) => payment.status === "Pending"))) {
     return (
       <Panel title="Your payment is being checked">
-        <p className="text-sm">The turf is looking at your payment. Your time stays held until they are done.</p>
+        <p className="text-sm">
+          SSLCommerz asked the turf to look at this payment.{" "}
+          {isReserved ? "Your booking stays as it is." : "Your time stays held until they are done."}
+        </p>
       </Panel>
     );
   }
-  if ((status === "Confirmed" || status === "Completed") && balance.dueLeft > 0) {
+  if (isReserved && balance.dueLeft > 0) {
     return (
       <Panel title={`${formatMoney(balance.dueLeft)} left to pay`}>
-        <p className="text-sm">Pay in cash at the turf, or pay online now.</p>
-        <PayOnline booking={booking} />
+        {isUnconfirmed ? (
+          <p className="text-sm">If no money left your account, you can pay in cash at the turf.</p>
+        ) : (
+          <PayOnline booking={booking} />
+        )}
       </Panel>
     );
   }

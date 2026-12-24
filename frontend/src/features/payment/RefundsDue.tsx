@@ -38,7 +38,11 @@ const columns: Column<RefundDue>[] = [
     ),
   },
   { header: "Paid", isNumber: true, cell: ({ balance }) => formatMoney(balance.paid - balance.refunded) },
-  { header: "Kept", isNumber: true, cell: (booking) => formatMoney(booking.cancellationFee ?? 0) },
+  {
+    header: "Kept",
+    isNumber: true,
+    cell: ({ balance }) => formatMoney(balance.paid - balance.refunded - balance.refundable),
+  },
   {
     header: "To return",
     isNumber: true,
@@ -57,8 +61,8 @@ export function RefundsDue() {
         title="Refunds"
         description={
           total > 0
-            ? `${formatMoney(total)} to return for cancelled bookings and payments that came too late.`
-            : "Money to return for cancelled bookings and payments that came too late."
+            ? `${formatMoney(total)} to return for cancelled bookings and for payments that came late or twice.`
+            : "Money to return for cancelled bookings and for payments that came late or twice."
         }
       />
       <ListState query={query} empty={{ title: "Nothing to return", description: "Every customer has their money." }}>

@@ -91,13 +91,14 @@ function Games({ bookings }: { bookings: ListedBooking[] }) {
 }
 
 function NextGame({ booking }: { booking: ListedBooking }) {
-  const isHeld = booking.status === "Pending";
+  const isUnpaid = booking.status === "Pending" && booking.expiresAt !== null;
+  const isBeingChecked = booking.status === "Pending" && !isUnpaid;
   return (
     <Pitch isFull className="flex min-h-64 flex-col justify-end gap-5 p-8 sm:flex-row sm:items-end sm:justify-between sm:p-10">
       <div className="flex flex-col items-start gap-2">
         <StatusBadge status={booking.status} />
         <h2 className="text-2xl font-semibold sm:text-3xl">
-          {isHeld ? "Finish paying for" : "Next game"}
+          {isUnpaid ? "Finish paying for" : isBeingChecked ? "Your payment is being checked" : "Next game"}
           <span className="block font-stencil text-5xl leading-none font-bold [font-stretch:100%] sm:text-7xl">
             {formatTime(booking.startAt)}
           </span>
@@ -110,7 +111,7 @@ function NextGame({ booking }: { booking: ListedBooking }) {
         </p>
       </div>
       <Button asChild size="lg" className="bg-lit text-wall hover:bg-lit/85">
-        <Link href={`/dashboard/bookings/${booking.id}`}>{isHeld ? "Pay now" : "Open booking"}</Link>
+        <Link href={`/dashboard/bookings/${booking.id}`}>{isUnpaid ? "Pay now" : "Open booking"}</Link>
       </Button>
     </Pitch>
   );
