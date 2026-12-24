@@ -7,7 +7,8 @@ import { emailSchema } from "./auth.validation.js";
 
 const issuer = "alpha-sports";
 const audience = "alpha-sports-api";
-export const sessionLifetimeSeconds = 60 * 60;
+// Signing out, a new password, or a suspension ends a session sooner.
+export const sessionLifetimeSeconds = 7 * 24 * 60 * 60;
 
 const sessionClaims = z.object({
   sub: z.uuid(),

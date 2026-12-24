@@ -19,7 +19,7 @@ Set `JWT_SECRET` and, for Google routes, `GOOGLE_CLIENT_ID` using [the environme
 
 Emails are sent with Resend. Set `RESEND_API_KEY`, `EMAIL_FROM`, and `FRONTEND_URL`. The links open `/verify-email?token=...` and `/reset-password?token=...` on the frontend, and those pages post the token to the API. Verification links work for 24 hours. Reset links work once, for 30 minutes. Sign-up sends the verification email. Users can sign in before verifying, and `emailVerifiedAt` in the profile shows whether they have.
 
-Send the access token in the `Authorization: Bearer <token>` header. A browser client can keep the token in memory for the active page session. The API stores the JWT's session ID, account ID, and expiry in PostgreSQL, which lets sign-out revoke one session without signing the user out on every device. Auth responses use `Cache-Control: no-store`.
+Send the access token in the `Authorization: Bearer <token>` header. A token works for 7 days. The website keeps it in an `httpOnly` cookie that page scripts cannot read, and adds the header on its own server. The API stores the JWT's session ID, account ID, and expiry in PostgreSQL, which lets sign-out revoke one session without signing the user out on every device. Auth responses use `Cache-Control: no-store`.
 
 Passwords must have at least 8 characters and fit bcrypt's 72-byte input limit. Mobile numbers use E.164 format. Bangladeshi mobile numbers entered as `01XXXXXXXXX` are normalized to `+8801XXXXXXXXX`. Providing a number does not verify ownership of it.
 

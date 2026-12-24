@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "lint": "eslint src prisma.config.ts",
+    "test": "pnpm dlx tsx --test \"src/**/*.test.ts\"",
     "contract:emit": "prisma contract emit",
     "migration:plan": "prisma migration plan",
     "db:migrate": "prisma db migrate",

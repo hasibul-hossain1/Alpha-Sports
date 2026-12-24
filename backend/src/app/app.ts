@@ -9,6 +9,8 @@ import { apiRouter } from "./routes/api.routes.js";
 export const app: Express = express();
 
 app.disable("x-powered-by");
+// The website and the hosting platform pass requests on. The count lets Express find the visitor's own address.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? "1"));
 
 if (process.env.NODE_ENV === "development") {
   app.use(requestLogger);
