@@ -16,6 +16,10 @@ const lamps = [
   { left: "88.2%", top: "17%", width: "26%" },
 ];
 
+// In seconds: from one lamp to the next, and until a lamp has reached its full light.
+const lampGap = 0.6;
+const lampGlow = 1;
+
 // The page opens in the dark. The floodlights come on one after another, and then the headline is painted on the grass.
 // This happens again each time the visitor comes back to this section.
 // The "opening" classes set the dark start. Without scripts or with reduced motion, everything is lit from the start.
@@ -27,11 +31,11 @@ export function Hero() {
       gsap.matchMedia(hero).add("(prefers-reduced-motion: no-preference) and (scripting: enabled)", () => {
         const opening = gsap.timeline({ delay: 0.2 });
         lamps.forEach((_, index) => {
-          const at = index * 0.22;
+          const at = index * lampGap;
           const darkness = 0.75 * (1 - (index + 1) / lamps.length);
           opening
-            .to(`[data-lamp="${index}"]`, { opacity: 1, duration: 0.4, ease: "bounce.out" }, at)
-            .to("[data-night]", { opacity: darkness, duration: 0.2 }, at);
+            .to(`[data-lamp="${index}"]`, { opacity: 1, duration: lampGlow, ease: "power1.inOut" }, at)
+            .to("[data-night]", { opacity: darkness, duration: lampGlow, ease: "power1.inOut" }, at);
         });
         opening
           .to("[data-lamp]", { opacity: 0.5, duration: 1 })
