@@ -7,6 +7,7 @@ import { BookingSteps } from "@/features/home/BookingSteps";
 import { FieldScene } from "@/features/home/field/FieldScene";
 import { FreeTimes, FreeTimesSkeleton } from "@/features/home/FreeTimes";
 import { Hero } from "@/features/home/Hero";
+import { PenaltyGame } from "@/features/home/penalty/PenaltyGame";
 import { Wall } from "@/features/home/Wall";
 
 export const metadata: Metadata = { title: { absolute: "Alpha Sports | Book the indoor turf online" } };
@@ -32,6 +33,7 @@ export default function HomePage() {
         </Suspense>
       </div>
       <FieldScene />
+      <PenaltyGame />
       <BookingSteps />
       <Wall />
       <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[1fr_2fr] lg:gap-16">

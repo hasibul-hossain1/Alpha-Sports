@@ -10,11 +10,20 @@ const seams =
 export function Football({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <FootballShape />
+    </svg>
+  );
+}
+
+// The ball alone, 64 wide and high, for use inside another drawing.
+export function FootballShape() {
+  return (
+    <>
       <circle cx="32" cy="32" r="30" className="fill-chalk" />
       <path d={seams} fill="none" strokeWidth="0.8" strokeLinecap="round" className="stroke-wall" />
       <path d={stripes} className="fill-lit" />
       <path d={wheels} className="fill-wall" />
       <circle cx="32" cy="32" r="30" fill="none" strokeWidth="1.6" className="stroke-wall" />
-    </svg>
+    </>
   );
 }
