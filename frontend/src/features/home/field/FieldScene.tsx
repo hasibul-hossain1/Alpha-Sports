@@ -134,6 +134,11 @@ export function FieldScene() {
           .to("[data-player^=red]", { z: 34, duration: 0.07, ease: "power1.out", yoyo: true, repeat: 5, stagger: 0.02 }, 5.4)
           .to("[data-legs]", { scaleX: -1, svgOrigin: "30 60", duration: 0.05, ease: "steps(1)", yoyo: true, repeat: 28 }, 4)
           .to(camera, { ...look(6), duration: 0.4, ease: "sine.inOut" }, 5.6);
+
+        // Phones and tablets: when the grass is rolled out, one picture of it takes over from the ten strips.
+        if (window.matchMedia("(pointer: coarse)").matches) {
+          film.set("[data-floor]", { visibility: "visible" }, 0.97).set("[data-strip]", { visibility: "hidden" }, 0.97);
+        }
       }
     },
     { scope: scene },
@@ -154,7 +159,10 @@ export function FieldScene() {
             data-camera
             className="camera absolute top-[42%] left-1/2 size-0 will-change-transform transform-3d [transform:scale3d(var(--zoom),var(--zoom),var(--zoom))_rotateX(var(--lean))_rotateZ(calc(var(--turn)+var(--spin)))_translate(var(--field-x),var(--field-y))]"
           >
-            <FieldModel />
+            {/* Phones and tablets draw the field at half size and enlarge it. That is a quarter of the pixels to redraw when the camera moves. */}
+            <div className="size-0 transform-3d pointer-coarse:[zoom:0.5] pointer-coarse:[transform:scale3d(2,2,2)]">
+              <FieldModel />
+            </div>
           </div>
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-[#14100f] via-[#14100f]/75 to-transparent pt-28">

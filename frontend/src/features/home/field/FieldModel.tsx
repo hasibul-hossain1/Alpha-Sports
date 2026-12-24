@@ -42,17 +42,14 @@ export function FieldModel() {
     <>
       <div className="absolute h-[920px] w-[1400px] bg-[#1b1615] bg-[radial-gradient(closest-side,rgb(255_255_255/0.07),transparent)]" />
       {strips.map((left, index) => (
-        <div
-          key={left}
-          data-strip
-          style={{
-            left,
-            // Every second strip is a little darker, like the bands that a mower leaves.
-            backgroundImage: `linear-gradient(rgb(0 0 0 / ${index % 2 ? 0.2 : 0}) 0 0), url(/grass.webp)`,
-          }}
-          className="absolute h-[920px] w-[141px] bg-size-[240px]"
-        />
+        <GrassStrip key={left} index={index} data-strip />
       ))}
+      {/* The same grass in one piece. On phones it takes over when the strips are rolled out, because one picture is less work than ten. */}
+      <div data-floor className="invisible absolute hidden pointer-coarse:block h-[920px] w-[1400px]">
+        {strips.map((left, index) => (
+          <GrassStrip key={left} index={index} />
+        ))}
+      </div>
       <svg viewBox="0 0 1400 920" fill="none" strokeWidth="7" className="absolute h-[920px] w-[1400px] translate-z-px stroke-chalk/90">
         <path data-line data-outline d={outline} />
         {markings.map((d) => (
@@ -121,11 +118,25 @@ export function FieldModel() {
             key={index}
             data-confetti
             data-end={JSON.stringify({ x, y, z, rotationX: turn, rotationY: turn * 2 })}
-            className={cn("invisible absolute h-3 w-2 opacity-0", colour, index >= 16 && "max-md:hidden")}
+            className={cn("invisible absolute h-3 w-2 opacity-0", colour, index >= 16 && "pointer-coarse:hidden")}
           />
         ))}
       </div>
     </>
+  );
+}
+
+function GrassStrip({ index, ...props }: { index: number } & React.ComponentProps<"div">) {
+  return (
+    <div
+      style={{
+        left: strips[index],
+        // Every second strip is a little darker, like the bands that a mower leaves.
+        backgroundImage: `linear-gradient(rgb(0 0 0 / ${index % 2 ? 0.2 : 0}) 0 0), url(/grass.webp)`,
+      }}
+      className="absolute h-[920px] w-[141px] bg-size-[240px]"
+      {...props}
+    />
   );
 }
 
@@ -143,7 +154,7 @@ function Wall({ className, lamps, children }: { className: string; lamps: number
       <span className="absolute inset-x-0 -top-4 flex justify-around">
         {Array.from({ length: lamps }, (_, index) => (
           <span key={index} data-floodlight className="relative h-9 w-24 rounded-xs bg-[#fff6dc]">
-            <span className="absolute top-1/2 left-1/2 size-[420px] max-md:size-[280px] -translate-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_244_214/0.75),rgb(255_236_190/0.18)_35%,transparent)]" />
+            <span className="absolute top-1/2 left-1/2 size-[420px] pointer-coarse:size-[280px] -translate-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_244_214/0.75),rgb(255_236_190/0.18)_35%,transparent)]" />
           </span>
         ))}
       </span>
