@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormError, showApiError } from "@/components/form/FormError";
@@ -14,6 +15,7 @@ export function ResetPasswordForm() {
   const token = useSearchParams().get("token");
   const router = useRouter();
   const [resetPassword] = useResetPasswordMutation();
+  const [isLeaving, startLeaving] = useTransition();
   const form = useForm({ resolver: zodResolver(resetPasswordSchema), defaultValues: { password: "" } });
   const { errors, isSubmitting } = form.formState;
 
@@ -23,7 +25,7 @@ export function ResetPasswordForm() {
     try {
       await resetPassword({ token, password }).unwrap();
       toast.success("Password saved. Sign in with your new password.");
-      router.replace("/sign-in");
+      startLeaving(() => router.replace("/sign-in"));
     } catch (error) {
       showApiError(form, error);
     }
@@ -39,7 +41,7 @@ export function ResetPasswordForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
-      <SubmitButton size="lg" isPending={isSubmitting}>
+      <SubmitButton size="lg" isPending={isSubmitting || isLeaving}>
         Save password
       </SubmitButton>
     </form>

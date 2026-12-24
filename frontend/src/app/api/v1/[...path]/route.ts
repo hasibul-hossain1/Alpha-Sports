@@ -59,20 +59,20 @@ async function handle(request: NextRequest): Promise<Response> {
   const { pathname } = request.nextUrl;
   const asksWhoIsSignedIn = pathname === "/api/v1/auth/me";
   if (asksWhoIsSignedIn && !token) return reply(signedOut);
+  // Signing out works on this device even when the API does not answer.
+  const isSigningOut = pathname === "/api/v1/auth/sign-out";
+  if (isSigningOut) cookieStore.delete(sessionCookie);
 
   let body: ApiBody;
   try {
     body = await callApi(request, token);
   } catch {
-    return reply(unavailable);
+    return reply(isSigningOut ? signedOut : unavailable);
   }
 
   if (body.error?.code === "AUTHENTICATION_REQUIRED") {
     cookieStore.delete(sessionCookie);
     if (asksWhoIsSignedIn) return reply(signedOut);
-  }
-  if (pathname === "/api/v1/auth/sign-out") {
-    cookieStore.delete(sessionCookie);
   }
 
   // Signing in returns the token. It goes into the cookie and never reaches the page.

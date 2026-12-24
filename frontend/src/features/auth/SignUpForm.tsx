@@ -14,7 +14,7 @@ import { useSignedIn } from "./useSignedIn";
 export function SignUpForm() {
   const [signUp] = useSignUpMutation();
   const [signIn] = useSignInMutation();
-  const onSignedIn = useSignedIn();
+  const { onSignedIn, isLeaving } = useSignedIn();
   const form = useForm({
     resolver: zodResolver(signUpSchema),
     defaultValues: { name: "", email: "", mobileNumber: "", password: "" },
@@ -57,7 +57,7 @@ export function SignUpForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
-      <SubmitButton size="lg" isPending={isSubmitting}>
+      <SubmitButton size="lg" isPending={isSubmitting || isLeaving}>
         Create account
       </SubmitButton>
     </form>

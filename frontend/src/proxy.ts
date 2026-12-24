@@ -10,4 +10,8 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL(getSignInPath(pathname + search), request.url));
 }
 
-export const config = { matcher: "/dashboard/:path*" };
+// Next.js loads a linked page before the click and remembers the answer. A remembered redirect would lead back to
+// sign-in even after signing in, so these requests pass. The pages hold no customer data until the API sends it.
+export const config = {
+  matcher: [{ source: "/dashboard/:path*", missing: [{ type: "header", key: "next-router-prefetch" }] }],
+};

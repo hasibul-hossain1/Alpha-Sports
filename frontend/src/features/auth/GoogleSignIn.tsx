@@ -19,7 +19,7 @@ export function GoogleSignIn() {
   const [signIn, { isLoading }] = useSignInWithGoogleMutation();
   const [credential, setCredential] = useState<string | null>(null);
   const [problem, setProblem] = useState<string>();
-  const onSignedIn = useSignedIn();
+  const { onSignedIn, isLeaving } = useSignedIn();
   const form = useForm({ resolver: zodResolver(mobileNumberSchema), defaultValues: { mobileNumber: "" } });
   const { errors, isSubmitting } = form.formState;
 
@@ -57,12 +57,12 @@ export function GoogleSignIn() {
             error={errors.mobileNumber?.message}
             {...form.register("mobileNumber")}
           />
-          <SubmitButton isPending={isSubmitting}>Create account</SubmitButton>
+          <SubmitButton isPending={isSubmitting || isLeaving}>Create account</SubmitButton>
         </form>
       ) : (
         <div className="flex items-center gap-3">
           <GoogleButton onCredential={receive} />
-          {isLoading && <Spinner />}
+          {(isLoading || isLeaving) && <Spinner />}
         </div>
       )}
       <FormError message={problem} />

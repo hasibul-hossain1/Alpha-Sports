@@ -13,7 +13,7 @@ import { useSignedIn } from "./useSignedIn";
 
 export function SignInForm() {
   const [signIn] = useSignInMutation();
-  const onSignedIn = useSignedIn();
+  const { onSignedIn, isLeaving } = useSignedIn();
   const form = useForm({ resolver: zodResolver(signInSchema), defaultValues: { email: "", password: "" } });
   const { errors, isSubmitting } = form.formState;
 
@@ -41,7 +41,7 @@ export function SignInForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
-      <SubmitButton size="lg" isPending={isSubmitting}>
+      <SubmitButton size="lg" isPending={isSubmitting || isLeaving}>
         Sign in
       </SubmitButton>
       <Link href="/forgot-password" className="w-fit py-0.5 text-sm text-primary underline underline-offset-4">
