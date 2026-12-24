@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* The site has one light look. Without this line, the dark styles inside the shadcn components follow the visitor's device. */
+@custom-variant dark (&:is(.dark *));
+
 /* For the opening of the home page: it only plays when scripts run and the visitor allows motion. */
 @custom-variant opening (@media (prefers-reduced-motion: no-preference) and (scripting: enabled));
 
