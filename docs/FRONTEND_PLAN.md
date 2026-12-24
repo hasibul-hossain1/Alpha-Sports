@@ -124,6 +124,6 @@ getPaymentHold(booking: { createdAt: Date; expiresAt: Date }, now: Date): Date  
 
 ### Task 11: checks
 
-- [ ] Type check, lint, build, and every page at 390, 768, and 1440 px for each role.
-- [ ] Keyboard use, focus, contrast, and the Review focus list.
-- [ ] README: features, setup, environment variables, where the token is stored and why.
+- [x] Type check, lint, build, and every page at 390, 768, and 1440 px for each role.
+- [x] Keyboard use, focus, contrast, and the Review focus list.
+- [x] README: features, setup, environment variables, where the token is stored and why.
