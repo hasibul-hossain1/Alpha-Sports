@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { ErrorState } from "@/components/data/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useListSportsQuery } from "./sportApi";
@@ -7,6 +8,8 @@ import { useListSportsQuery } from "./sportApi";
 type SportPickerProps = { label: string; selected: string | null; onSelect: (sportId: string) => void };
 
 export function SportPicker({ label, selected, onSelect }: SportPickerProps) {
+  // Two pages can be mounted at once, and radios that share a name would clear each other.
+  const name = useId();
   const { data: sports, error, refetch } = useListSportsQuery("active");
   if (error && !sports) return <ErrorState error={error} onRetry={refetch} />;
   if (!sports) return <Skeleton className="h-10" />;
@@ -23,7 +26,7 @@ export function SportPicker({ label, selected, onSelect }: SportPickerProps) {
           >
             <input
               type="radio"
-              name="sport"
+              name={name}
               value={sport.id}
               checked={sport.id === selected}
               onChange={() => onSelect(sport.id)}

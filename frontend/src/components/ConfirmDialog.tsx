@@ -34,6 +34,11 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const [isPending, setPending] = useState(false);
   const [problem, setProblem] = useState<string>();
 
+  const changeOpen = (open: boolean) => {
+    setProblem(undefined);
+    setOpen(open);
+  };
+
   const confirm = async () => {
     setPending(true);
     setProblem(undefined);
@@ -48,7 +53,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   };
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={setOpen}>
+    <AlertDialog open={isOpen} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

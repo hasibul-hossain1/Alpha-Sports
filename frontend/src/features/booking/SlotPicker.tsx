@@ -4,7 +4,8 @@ import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { addDays, formatLongDate, getToday, isDate } from "@/lib/date";
+import { useToday } from "@/features/field/useToday";
+import { addDays, formatLongDate, isDate } from "@/lib/date";
 import { useNow } from "@/lib/useNow";
 import { useUrlParams } from "@/lib/useUrlParams";
 import { useGetAvailabilityQuery } from "./bookingApi";
@@ -18,7 +19,7 @@ const daysAhead = 7;
 
 export function SlotPicker() {
   const { params, setParams } = useUrlParams();
-  const today = getToday();
+  const today = useToday();
   const days = Array.from({ length: daysAhead + 1 }, (_, index) => addDays(today, index));
   const requested = params.get("date");
   const date = isDate(requested) && days.includes(requested) ? requested : today;

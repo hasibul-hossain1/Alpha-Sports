@@ -9,7 +9,8 @@ import { Panel } from "@/components/Panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/features/booking/StatusBadge";
 import { bookingStatuses } from "@/features/booking/types";
-import { addDays, getToday, isDate } from "@/lib/date";
+import { useToday } from "@/features/field/useToday";
+import { addDays, isDate } from "@/lib/date";
 import { formatMoney } from "@/lib/money";
 import { useUrlParams } from "@/lib/useUrlParams";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,7 @@ function getPresets(today: string) {
 
 export function Reports() {
   const { params, setParams } = useUrlParams();
-  const today = getToday();
+  const today = useToday();
   const presets = getPresets(today);
   const read = (name: string, fallback: string) => {
     const value = params.get(name);

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { DateFilter } from "@/components/data/Filters";
 import { ListState } from "@/components/data/ListState";
-import { formatTimeOfDay, getToday } from "@/lib/date";
+import { useToday } from "@/features/field/useToday";
+import { formatTimeOfDay } from "@/lib/date";
 import { formatMoney } from "@/lib/money";
 import { usePreviewPricesQuery, type SlotPrice } from "./pricingApi";
 
@@ -26,7 +27,9 @@ const columns: Column<Row>[] = [
 
 // Shows what customers pay on a day, so that overlapping special prices are easy to check.
 export function PricePreview() {
-  const [date, setDate] = useState(getToday);
+  const today = useToday();
+  const [chosen, setChosen] = useState<string>();
+  const date = chosen ?? today;
   const { data, error, isFetching, refetch } = usePreviewPricesQuery(date, { skip: !date });
   const rows = data?.map((slot) => ({ ...slot, id: slot.slotId }));
 
@@ -34,7 +37,7 @@ export function PricePreview() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h2 className="text-xl">Check the prices of a day</h2>
-        <DateFilter label="Day" value={date} onChange={setDate} />
+        <DateFilter label="Day" value={date} onChange={setChosen} />
       </div>
       <ListState query={{ data: rows, error, refetch }} empty={{ title: "No slots are offered yet" }}>
         {(slots) => <DataTable label="Prices of the day" columns={columns} rows={slots} isStale={isFetching} />}

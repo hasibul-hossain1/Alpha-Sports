@@ -6,7 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useGetAvailabilityQuery } from "@/features/booking/bookingApi";
 import { SlotCard } from "@/features/booking/SlotCard";
 import type { AvailableSlot } from "@/features/booking/types";
-import { addDays, getToday } from "@/lib/date";
+import { useToday } from "@/features/field/useToday";
+import { addDays } from "@/lib/date";
 
 // Two rows on a computer. Phones hide the second half.
 const mostShown = 8;
@@ -15,7 +16,7 @@ const isFree = (slot: AvailableSlot) => slot.isAvailable;
 
 // The next free times today, or tomorrow's when today has none left.
 export function FreeTimes() {
-  const today = getToday();
+  const today = useToday();
   const tomorrow = addDays(today, 1);
   const todayQuery = useGetAvailabilityQuery(today);
   const isTodayFull = todayQuery.data !== undefined && !todayQuery.data.slots.some(isFree);

@@ -7,13 +7,18 @@ const isoDate = new Intl.DateTimeFormat("en-CA", { timeZone });
 const shortDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const longDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "UTC" });
 const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+const clock24 = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone });
 
 export function getDhakaDate(value: string | Date): string {
   return isoDate.format(new Date(value));
 }
 
-export function getToday(): string {
-  return getDhakaDate(new Date());
+// The current day at the turf. A field that is open past midnight is still on the day it opened until it closes.
+export function getBusinessDate(now: number, hours?: { openTime: string; closeTime: string }): string {
+  const date = getDhakaDate(new Date(now));
+  if (!hours) return date;
+  const closesNextDay = hours.closeTime <= hours.openTime;
+  return closesNextDay && clock24.format(now) < hours.closeTime.slice(0, 5) ? addDays(date, -1) : date;
 }
 
 export function isDate(value: string | null | undefined): value is string {

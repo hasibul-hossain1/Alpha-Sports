@@ -3,6 +3,7 @@
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useTransition } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/data/EmptyState";
 import { ErrorState } from "@/components/data/ErrorState";
@@ -12,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetMeQuery } from "@/features/auth/authApi";
 import { isStaff } from "@/features/auth/types";
+import { useToday } from "@/features/field/useToday";
 import { useGetPaymentInfoQuery } from "@/features/payment/paymentApi";
 import { SportPicker } from "@/features/sport/SportPicker";
-import { formatLongDate, formatTime, getToday, isDate } from "@/lib/date";
+import { formatLongDate, formatTime, isDate } from "@/lib/date";
 import { formatMoney } from "@/lib/money";
 import { getSignInPath } from "@/lib/paths";
 import { toApiError } from "@/store/api";
@@ -28,7 +30,8 @@ import type { AvailableSlot } from "./types";
 export function SlotDetails() {
   const { slotId } = useParams<{ slotId: string }>();
   const requested = useSearchParams().get("date");
-  const date = isDate(requested) ? requested : getToday();
+  const today = useToday();
+  const date = isDate(requested) ? requested : today;
   const { currentData, error, refetch } = useGetAvailabilityQuery(date, { refetchOnMountOrArgChange: true });
   const info = useGetPaymentInfoQuery();
   const slot = currentData?.slots.find((item) => item.slotId === slotId);
@@ -87,6 +90,8 @@ function BookingPanel({ slot, date, advance }: SlotOfferProps) {
   const sportId = useAppSelector((state) => state.bookingDraft.sportId);
   const { data: user, isLoading: isLoadingUser } = useGetMeQuery();
   const [createBooking, { isLoading }] = useCreateBookingMutation();
+  // True until the booking's own page is on the screen. By then this time already counts as taken, by this customer.
+  const [isLeaving, startLeaving] = useTransition();
   const page = `/book/${slot.slotId}?date=${date}`;
 
   const book = async () => {
@@ -97,7 +102,7 @@ function BookingPanel({ slot, date, advance }: SlotOfferProps) {
     try {
       const booking = await createBooking({ date, slotId: slot.slotId, sportId }).unwrap();
       dispatch(draftCleared());
-      router.push(`/dashboard/bookings/${booking.id}`);
+      startLeaving(() => router.push(`/dashboard/bookings/${booking.id}`));
     } catch (error) {
       toast.error(toApiError(error).message);
     }
@@ -110,7 +115,7 @@ function BookingPanel({ slot, date, advance }: SlotOfferProps) {
         <Amount term="Pay now to book">{formatMoney(advance)}</Amount>
         <Amount term="Pay at the turf">{formatMoney(slot.price - advance)}</Amount>
       </dl>
-      {!slot.isAvailable ? (
+      {!slot.isAvailable && !isLeaving ? (
         <>
           <p role="status" className="font-medium text-destructive">
             This time is taken or has already started.
@@ -129,7 +134,7 @@ function BookingPanel({ slot, date, advance }: SlotOfferProps) {
           {isLoadingUser ? (
             <Skeleton className="h-11" />
           ) : user ? (
-            <SubmitButton type="button" size="lg" isPending={isLoading} onClick={book}>
+            <SubmitButton type="button" size="lg" isPending={isLoading || isLeaving} onClick={book}>
               Hold this time and pay
             </SubmitButton>
           ) : (

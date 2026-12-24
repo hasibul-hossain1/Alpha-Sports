@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -13,8 +14,9 @@ import { SubmitButton } from "@/components/form/SubmitButton";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToday } from "@/features/field/useToday";
 import { SportPicker } from "@/features/sport/SportPicker";
-import { getToday, isDate } from "@/lib/date";
+import { isDate } from "@/lib/date";
 import { mobileNumber } from "@/lib/schemas";
 import { useUrlParams } from "@/lib/useUrlParams";
 import { useCreateBookingMutation, useGetAvailabilityQuery } from "./bookingApi";
@@ -31,12 +33,14 @@ export function NewBooking() {
   const router = useRouter();
   const { params, setParams } = useUrlParams();
   const requested = params.get("date");
-  const date = isDate(requested) ? requested : getToday();
+  const today = useToday();
+  const date = isDate(requested) ? requested : today;
   const { currentData, error, refetch } = useGetAvailabilityQuery(date, { refetchOnMountOrArgChange: true });
   const free = currentData?.slots.filter((slot) => slot.isAvailable) ?? [];
   const slot = free.find(({ slotId }) => slotId === params.get("slot"));
 
   const [createBooking] = useCreateBookingMutation();
+  const [isLeaving, startLeaving] = useTransition();
   const form = useForm({
     resolver: zodResolver(customerSchema),
     defaultValues: { name: "", phone: "", sportId: "" },
@@ -58,7 +62,7 @@ export function NewBooking() {
       }).unwrap();
       toast.success(`Booked for ${name}.`);
       form.reset();
-      router.push(`/dashboard/bookings/${booking.id}`);
+      startLeaving(() => router.push(`/dashboard/bookings/${booking.id}`));
     } catch (problem) {
       showApiError(form, problem);
     }
@@ -73,7 +77,7 @@ export function NewBooking() {
             label="Day"
             type="date"
             className="w-fit"
-            min={getToday()}
+            min={today}
             value={date}
             onChange={(event) => setParams({ date: event.target.value, slot: null })}
           />
@@ -110,7 +114,7 @@ export function NewBooking() {
             />
             <FieldNote id="sport-note" error={errors.sportId?.message} />
           </div>
-          <SubmitButton size="lg" isPending={isSubmitting}>
+          <SubmitButton size="lg" isPending={isSubmitting || isLeaving}>
             Book for this customer
           </SubmitButton>
         </Panel>

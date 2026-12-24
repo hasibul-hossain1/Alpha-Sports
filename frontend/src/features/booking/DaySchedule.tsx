@@ -6,7 +6,15 @@ import { formatMoney } from "@/lib/money";
 import { StatusBadge } from "./StatusBadge";
 import type { AvailableSlot, ListedBooking } from "./types";
 
-type Entry = { key: string; startAt: string; endAt: string; slot?: AvailableSlot; booking?: ListedBooking };
+type Entry = {
+  key: string;
+  startAt: string;
+  endAt: string;
+  slot?: AvailableSlot;
+  booking?: ListedBooking;
+  // Another booking covers part of this time.
+  isTaken?: boolean;
+};
 
 export function isActive({ status }: ListedBooking): boolean {
   return status !== "Cancelled" && status !== "Expired";
@@ -20,6 +28,10 @@ function getEntries(slots: AvailableSlot[], bookings: ListedBooking[]): Entry[] 
     endAt: slot.endAt,
     slot,
     booking: active.find((booking) => booking.slotId === slot.slotId && booking.startAt === slot.startAt),
+    isTaken: active.some(
+      ({ startAt, endAt }) =>
+        Date.parse(startAt) < Date.parse(slot.endAt) && Date.parse(endAt) > Date.parse(slot.startAt),
+    ),
   }));
   // A slot can be moved or switched off after it was booked. Its booking still takes place.
   const others = active
@@ -52,7 +64,7 @@ export function DaySchedule({ date, slots, bookings, now }: DayScheduleProps) {
 }
 
 function Session({ entry, date, hasStarted }: { entry: Entry; date: string; hasStarted: boolean }) {
-  const { booking, slot } = entry;
+  const { booking, slot, isTaken } = entry;
   if (booking) {
     const { dueLeft } = booking.balance;
     return (
@@ -90,7 +102,7 @@ function Session({ entry, date, hasStarted }: { entry: Entry; date: string; hasS
   }
   return (
     <div className="flex items-center rounded-lg border border-dashed border-input px-4 py-3 text-sm text-muted-foreground">
-      {hasStarted ? "Not booked" : "Closed"}
+      {isTaken ? "Taken by another booking" : hasStarted ? "Not booked" : "Closed"}
     </div>
   );
 }

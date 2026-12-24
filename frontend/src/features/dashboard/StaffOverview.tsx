@@ -10,9 +10,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useUser } from "@/features/auth/UserContext";
 import { useGetAvailabilityQuery, useListBookingsQuery } from "@/features/booking/bookingApi";
 import { DaySchedule, isActive } from "@/features/booking/DaySchedule";
+import { useToday } from "@/features/field/useToday";
 import { useListPendingPaymentsQuery } from "@/features/payment/paymentApi";
 import { useGetReportQuery } from "@/features/report/reportApi";
-import { formatLongDate, getDhakaDate } from "@/lib/date";
+import { formatLongDate } from "@/lib/date";
 import { formatMoney } from "@/lib/money";
 import { useNow } from "@/lib/useNow";
 
@@ -22,7 +23,7 @@ const live = { pollingInterval: 60_000, refetchOnFocus: true };
 export function StaffOverview() {
   const user = useUser();
   const now = useNow(30_000);
-  const today = getDhakaDate(new Date(now));
+  const today = useToday();
   const day = useGetAvailabilityQuery(today, live);
   const booked = useListBookingsQuery({ scope: "manage", from: today, to: today, pageSize: 100 }, live);
   const { data: pending } = useListPendingPaymentsQuery(undefined, live);
