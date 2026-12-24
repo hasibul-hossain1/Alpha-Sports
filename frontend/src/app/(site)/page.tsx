@@ -1,17 +1,41 @@
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
+import { BookingRules } from "@/features/booking/BookingRules";
+import { BookingSteps } from "@/features/home/BookingSteps";
+import { FreeTimes, FreeTimesSkeleton } from "@/features/home/FreeTimes";
+import { Hero } from "@/features/home/Hero";
+import { Wall } from "@/features/home/Wall";
+
+export const metadata: Metadata = { title: { absolute: "Alpha Sports | Book the indoor turf online" } };
+
+export const instant = true;
 
 export default function HomePage() {
   return (
-    <main className="relative flex flex-1 flex-col justify-end overflow-hidden bg-wall">
-      <Image src="/turf.jpg" alt="The indoor turf, lit by floodlights" fill preload fetchPriority="high" sizes="100vw" className="object-cover" />
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-5 py-16 text-chalk sm:px-8">
-        <h1 className="font-stencil text-6xl leading-none sm:text-8xl">Book the turf</h1>
-        <Button asChild size="lg" className="bg-lit text-wall hover:bg-lit/85">
-          <Link href="/book">See free times</Link>
-        </Button>
+    <main>
+      <Hero />
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 sm:px-8 lg:grid-cols-[1fr_2fr] lg:gap-16 lg:py-16">
+        <div className="flex flex-col items-start gap-6">
+          <p className="text-xl leading-snug text-pretty sm:text-2xl sm:leading-snug">
+            One indoor field under floodlights, for you and your team. Pick a time, pay the advance online, and turn up
+            to play.
+          </p>
+          <Button asChild size="lg">
+            <Link href="/book">Book a slot</Link>
+          </Button>
+        </div>
+        <Suspense fallback={<FreeTimesSkeleton />}>
+          <FreeTimes />
+        </Suspense>
       </div>
+      <BookingSteps />
+      <Wall />
+      <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[1fr_2fr] lg:gap-16">
+        <h2 className="text-3xl sm:text-4xl">Before you book</h2>
+        <BookingRules />
+      </section>
     </main>
   );
 }

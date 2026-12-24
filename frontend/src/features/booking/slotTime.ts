@@ -10,10 +10,6 @@ export function formatTimeRange({ startAt, endAt }: { startAt: string; endAt: st
   return `${formatTime(startAt)} to ${formatTime(endAt)}`;
 }
 
-export function getMinutes({ startAt, endAt }: { startAt: string; endAt: string }): number {
-  return (Date.parse(endAt) - Date.parse(startAt)) / 60_000;
-}
-
 // "Sat 26 Dec" when a late session of the chosen day starts after midnight, and otherwise nothing.
 export function getNextDayNote(slot: AvailableSlot, date: string): string | null {
   const startDate = getDhakaDate(slot.startAt);

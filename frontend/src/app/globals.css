@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* For the opening of the home page: it only plays when scripts run and the visitor allows motion. */
+@custom-variant opening (@media (prefers-reduced-motion: no-preference) and (scripting: enabled));
+
 /* The colours come from the venue: painted walls, grass under floodlights, and chalk lines. */
 :root {
   --chalk: #f3f6ee;

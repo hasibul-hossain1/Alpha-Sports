@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 
-const stripes = {
+// The light and dark bands that a mower leaves.
+export const stripes = {
   backgroundImage: "repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 12.5%, transparent 12.5% 25%)",
 };
 

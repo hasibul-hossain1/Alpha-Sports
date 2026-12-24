@@ -21,7 +21,8 @@ import { toApiError } from "@/store/api";
 import { draftCleared, sportPicked } from "@/store/bookingDraft";
 import { useAppDispatch, useAppSelector } from "@/store/store";
 import { useCreateBookingMutation, useGetAvailabilityQuery } from "./bookingApi";
-import { getMinutes, getNextDayNote } from "./slotTime";
+import { BookingRules } from "./BookingRules";
+import { getNextDayNote } from "./slotTime";
 import type { AvailableSlot } from "./types";
 
 export function SlotDetails() {
@@ -29,6 +30,7 @@ export function SlotDetails() {
   const requested = useSearchParams().get("date");
   const date = isDate(requested) ? requested : getToday();
   const { currentData, error, refetch } = useGetAvailabilityQuery(date, { refetchOnMountOrArgChange: true });
+  const info = useGetPaymentInfoQuery();
   const slot = currentData?.slots.find((item) => item.slotId === slotId);
 
   return (
@@ -38,12 +40,14 @@ export function SlotDetails() {
           <ArrowLeftIcon /> All times on this day
         </Link>
       </Button>
-      {slot ? (
-        <SlotOffer slot={slot} date={date} />
+      {slot && info.data ? (
+        <SlotOffer slot={slot} date={date} advance={Math.min(info.data.advanceAmount, slot.price)} />
+      ) : currentData && !slot ? (
+        <EmptyState title="This time is no longer offered" description="Pick another one from the list." />
       ) : error && !currentData ? (
         <ErrorState error={error} onRetry={refetch} />
-      ) : currentData ? (
-        <EmptyState title="This time is no longer offered" description="Pick another one from the list." />
+      ) : info.error ? (
+        <ErrorState error={info.error} onRetry={info.refetch} />
       ) : (
         <SlotDetailsSkeleton />
       )}
@@ -51,10 +55,10 @@ export function SlotDetails() {
   );
 }
 
-function SlotOffer({ slot, date }: { slot: AvailableSlot; date: string }) {
-  const { data: info } = useGetPaymentInfoQuery();
+type SlotOfferProps = { slot: AvailableSlot; date: string; advance: number };
+
+function SlotOffer({ slot, date, advance }: SlotOfferProps) {
   const nextDay = getNextDayNote(slot, date);
-  const advance = Math.min(info?.advanceAmount ?? 0, slot.price);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-start">
@@ -72,31 +76,12 @@ function SlotOffer({ slot, date }: { slot: AvailableSlot; date: string }) {
       <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <BookingPanel slot={slot} date={date} advance={advance} />
       </div>
-      <dl className="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
-        <Fact term="The whole session">
-          {getMinutes(slot)} minutes with the full field. The price does not change with the number of players.
-        </Fact>
-        <Fact term="Paying">Pay {formatMoney(advance)} or more online to book. Pay the rest at the turf, in cash.</Fact>
-        <Fact term="Holding">Your time is held for 10 minutes while you pay. After that, others can take it.</Fact>
-        <Fact term="Cancelling">
-          Cancel up to 24 hours before the start. The turf keeps {formatMoney(Math.floor(advance / 2))} and returns the
-          rest of what you paid.
-        </Fact>
-      </dl>
+      <BookingRules advance={advance} />
     </div>
   );
 }
 
-function Fact({ term, children }: { term: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <dt className="font-semibold">{term}</dt>
-      <dd className="text-muted-foreground">{children}</dd>
-    </div>
-  );
-}
-
-function BookingPanel({ slot, date, advance }: { slot: AvailableSlot; date: string; advance: number }) {
+function BookingPanel({ slot, date, advance }: SlotOfferProps) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const sportId = useAppSelector((state) => state.bookingDraft.sportId);
