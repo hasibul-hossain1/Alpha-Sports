@@ -8,7 +8,7 @@ import { groupDays, type Bar as MoneyBar } from "./groupDays";
 import type { ReportDay } from "./reportApi";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact" });
-const formatTick = (taka: number) => (taka >= 10_000 ? `৳${compact.format(taka)}` : formatMoney(taka));
+const formatShort = (taka: number) => `৳${compact.format(taka)}`;
 
 const columns: Column<MoneyBar>[] = [
   { header: "Date", cell: (bar) => bar.title },
@@ -19,6 +19,8 @@ const columns: Column<MoneyBar>[] = [
 
 export function MoneyChart({ days }: { days: ReportDay[] }) {
   const bars = groupDays(days);
+  // From one lakh on, whole amounts are too long for the axis.
+  const isLarge = bars.some((bar) => bar.received >= 100_000);
   return (
     <>
       <ChartContainer config={{ received: { label: "Received", color: "var(--chart-1)" } }} className="aspect-auto h-72">
@@ -32,7 +34,7 @@ export function MoneyChart({ days }: { days: ReportDay[] }) {
             minTickGap={20}
             interval="equidistantPreserveStart"
           />
-          <YAxis width={58} tickLine={false} axisLine={false} tickFormatter={formatTick} allowDecimals={false} />
+          <YAxis width={58} tickLine={false} axisLine={false} tickFormatter={isLarge ? formatShort : formatMoney} allowDecimals={false} />
           <ChartTooltip content={({ active, payload }) => active && <BarDetails bar={payload[0]?.payload as MoneyBar} />} />
           <Bar
             dataKey="received"
