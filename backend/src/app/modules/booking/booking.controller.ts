@@ -8,6 +8,7 @@ import {
   bookingParamsSchema,
   cancelBookingSchema,
   createBookingSchema,
+  listBookingsSchema,
   manageBookingsSchema,
 } from "./booking.validation.js";
 
@@ -33,24 +34,36 @@ export const createBooking: AuthHandler = catchAsync<AuthLocals>(async (req, res
   });
 });
 
-export const listMyBookings: AuthHandler = catchAsync<AuthLocals>(async (_req, res) => {
-  const bookings = await bookingService.listMyBookings(res.locals.authUser.id);
+export const listMyBookings: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const input = listBookingsSchema.parse(req.query);
+  const result = await bookingService.listBookings(input, res.locals.authUser.id);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
     message: "Bookings retrieved.",
-    data: { bookings },
+    data: result,
   });
 });
 
 export const listBookingsForManagement: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
   const input = manageBookingsSchema.parse(req.query);
-  const bookings = await bookingService.listBookingsForManagement(input);
+  const result = await bookingService.listBookings(input);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
     message: "Bookings retrieved.",
-    data: { bookings },
+    data: result,
+  });
+});
+
+export const getBooking: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const { bookingId } = bookingParamsSchema.parse(req.params);
+  const booking = await bookingService.getBookingDetails(bookingId, res.locals.authUser);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Booking retrieved.",
+    data: { booking },
   });
 });
 

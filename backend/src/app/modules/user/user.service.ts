@@ -4,6 +4,7 @@ import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { UserRole, UserStatus } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
+import { getLikePattern } from "../../utils/listQuery.js";
 import type { ListUsersInput, UpdateUserInput } from "./user.validation.js";
 
 const pageSize = 20;
@@ -27,7 +28,7 @@ export async function listUsers({ search, role, status, page }: ListUsersInput):
   if (role) users = users.where({ role });
   if (status) users = users.where({ status });
   if (search) {
-    const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+    const pattern = getLikePattern(search);
     users = users.where((user) => or(
       user.name.ilike(pattern),
       user.email.ilike(pattern),

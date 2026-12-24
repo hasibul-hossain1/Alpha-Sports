@@ -4,20 +4,20 @@ import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { BookingStatus, UserRole } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
-import { dayMs, getBusinessDay, getDhakaDate, getSlotPeriod } from "../../utils/businessTime.js";
+import { dayMs, getBusinessDay, getDateRange, getDhakaDate, getSlotPeriod } from "../../utils/businessTime.js";
 import { hasSqlState } from "../../utils/hasSqlState.js";
+import { getLikePattern } from "../../utils/listQuery.js";
 import type { PlainRow } from "../../utils/plainRow.js";
 import type { AuthUser } from "../auth/auth.service.js";
-import { getCancellationFee } from "../payment/paymentRules.js";
+import { getBalance, getCancellationFee, type Balance } from "../payment/paymentRules.js";
 import { findPriceRule } from "../pricingRule/pricing.js";
 import { previewPrices } from "../pricingRule/pricingRule.service.js";
 import { getField } from "../slot/slot.service.js";
-import type { CancelBookingInput, CreateBookingInput, ManageBookingsInput } from "./booking.validation.js";
+import { getPendingExpiry } from "./bookingRules.js";
+import type { CancelBookingInput, CreateBookingInput, ListBookingsInput } from "./booking.validation.js";
 
 const customerBookingDays = 7;
-const pendingLifetimeMs = 10 * 60 * 1000;
 const customerCancelNoticeMs = dayMs;
-const myBookingsLimit = 50;
 
 export const bookingFields = [
   "id",
@@ -36,7 +36,15 @@ export const bookingFields = [
   "createdAt",
 ] as const;
 export type Booking = PlainRow<Pick<Models.public_Booking, (typeof bookingFields)[number]>>;
-type ListedBooking = Booking & { sport: { name: string } | null };
+type ListedBooking = Booking & { sport: { name: string } | null; balance: Balance };
+type BookingPage = { bookings: ListedBooking[]; page: number; pageSize: number; total: number };
+type BookingDetails = ListedBooking & {
+  slot: { name: string | null } | null;
+  createdBy: { name: string } | null;
+};
+
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Period = { startAt: Date; endAt: Date };
 
 type AvailableSlot = {
   slotId: string;
@@ -58,10 +66,6 @@ function hasExpired(booking: Pick<Booking, "status" | "expiresAt">, now: Date): 
 // A pending booking stops counting when it expires, even before the job updates its row.
 export function withCurrentStatus<T extends Booking>(booking: T): T {
   return hasExpired(booking, new Date()) ? { ...booking, status: BookingStatus.Expired } : booking;
-}
-
-export function getPendingExpiry(): Date {
-  return new Date(Date.now() + pendingLifetimeMs);
 }
 
 function getLastBookableDate(now: Date): string {
@@ -112,6 +116,53 @@ export async function getAvailability(date: string): Promise<{ lastBookableDate:
   };
 }
 
+// The overlap constraint counts pending bookings until their status changes.
+async function expireOverdueHolds(tx: Transaction, { startAt, endAt }: Period, now: Date): Promise<void> {
+  await tx.orm.public.Booking
+    .where((booking) => and(
+      booking.status.eq(BookingStatus.Pending),
+      booking.expiresAt.lte(now),
+      booking.startAt.lt(endAt),
+      booking.endAt.gt(startAt),
+    ))
+    .updateAll({ status: BookingStatus.Expired });
+}
+
+async function isTimeBlocked(tx: Transaction, { startAt, endAt }: Period): Promise<boolean> {
+  const block = await tx.orm.public.BlockedSlot
+    .where((blocked) => and(blocked.startAt.lt(endAt), blocked.endAt.gt(startAt)))
+    .select("id")
+    .first();
+  return block !== null;
+}
+
+// Gives an expired booking its time back when nobody else has taken it. The caller must have locked the field.
+export async function reopenExpiredBooking(tx: Transaction, booking: Booking): Promise<Booking> {
+  const now = new Date();
+  if (booking.status !== BookingStatus.Expired || booking.startAt <= now || await isTimeBlocked(tx, booking)) {
+    return booking;
+  }
+
+  await expireOverdueHolds(tx, booking, now);
+  const taken = await tx.orm.public.Booking
+    .where((other) => and(
+      other.status.in([BookingStatus.Pending, BookingStatus.Confirmed]),
+      other.startAt.lt(booking.endAt),
+      other.endAt.gt(booking.startAt),
+    ))
+    .select("id")
+    .first();
+  if (taken) {
+    return booking;
+  }
+
+  const reopened = await tx.orm.public.Booking
+    .where({ id: booking.id })
+    .select(...bookingFields)
+    .updateFirst({ status: BookingStatus.Pending, expiresAt: getPendingExpiry(now) });
+  return reopened ?? booking;
+}
+
 export async function createBooking(input: CreateBookingInput, user: AuthUser): Promise<Booking> {
   const { date, slotId, sportId, customer } = input;
   if (!isStaff(user) && date > getLastBookableDate(new Date())) {
@@ -125,7 +176,7 @@ export async function createBooking(input: CreateBookingInput, user: AuthUser): 
   const { id: fieldId } = await getField();
   try {
     return await db.transaction(async (tx) => {
-      const { Field, Slot, Sport, Booking, BlockedSlot, PricingRule } = tx.orm.public;
+      const { Field, Slot, Sport, Booking, PricingRule } = tx.orm.public;
 
       // Blocked time has no database constraint, so everything that takes field time locks this row first.
       const field = await Field.where({ id: fieldId }).select("openTime").forNoKeyUpdate().first();
@@ -144,26 +195,8 @@ export async function createBooking(input: CreateBookingInput, user: AuthUser): 
         throw new AppError(StatusCodes.BAD_REQUEST, "SLOT_IN_PAST", "Choose a slot that has not started.");
       }
 
-      // The overlap constraint counts pending bookings until their status changes.
-      await Booking
-        .where((booking) => and(
-          booking.fieldId.eq(fieldId),
-          booking.status.eq(BookingStatus.Pending),
-          booking.expiresAt.lte(now),
-          booking.startAt.lt(endAt),
-          booking.endAt.gt(startAt),
-        ))
-        .updateAll({ status: BookingStatus.Expired });
-
-      const block = await BlockedSlot
-        .where((blocked) => and(
-          blocked.fieldId.eq(fieldId),
-          blocked.startAt.lt(endAt),
-          blocked.endAt.gt(startAt),
-        ))
-        .select("id")
-        .first();
-      if (block) {
+      await expireOverdueHolds(tx, { startAt, endAt }, now);
+      if (await isTimeBlocked(tx, { startAt, endAt })) {
         throw new AppError(StatusCodes.CONFLICT, "SLOT_BLOCKED", "The field is closed at this time.");
       }
 
@@ -198,29 +231,77 @@ export async function createBooking(input: CreateBookingInput, user: AuthUser): 
   }
 }
 
-export async function listMyBookings(userId: string): Promise<ListedBooking[]> {
-  const bookings = await db.orm.public.Booking
-    .where({ userId })
-    .select(...bookingFields)
-    .include("sport", (sport) => sport.select("name"))
-    .orderBy((booking) => booking.startAt.desc())
-    .limit(myBookingsLimit)
-    .all();
-  return bookings.map(withCurrentStatus);
+type PaymentRows = Parameters<typeof getBalance>[1];
+
+function addBalance<Row extends Booking & { payments: PaymentRows }>(
+  { payments, ...row }: Row,
+): Omit<Row, "payments"> & { balance: Balance } {
+  const booking = { ...row, ...withCurrentStatus(row) };
+  return { ...booking, balance: getBalance(booking, payments) };
 }
 
-export async function listBookingsForManagement(input: ManageBookingsInput): Promise<ListedBooking[]> {
-  const { openTime } = await getField();
-  const day = getBusinessDay(input.date ?? getDhakaDate(new Date()), openTime);
-  const bookings = await db.orm.public.Booking
-    .where((booking) => and(booking.startAt.gte(day.startAt), booking.startAt.lt(day.endAt)))
+// Lists one customer's bookings when userId is given, and every booking otherwise.
+export async function listBookings(input: ListBookingsInput, userId?: string): Promise<BookingPage> {
+  const { search, status, sort, page, pageSize } = input;
+  const now = new Date();
+  const { startAt, endAt } = getDateRange(input, (await getField()).openTime);
+
+  let bookings = db.orm.public.Booking.where((booking) => booking.id.isNotNull());
+  if (userId) bookings = bookings.where({ userId });
+  if (startAt) bookings = bookings.where((booking) => booking.startAt.gte(startAt));
+  if (endAt) bookings = bookings.where((booking) => booking.startAt.lt(endAt));
+  if (search) {
+    const pattern = getLikePattern(search);
+    bookings = bookings.where((booking) => or(
+      booking.customerName.ilike(pattern),
+      booking.customerPhone.ilike(pattern),
+    ));
+  }
+  // A hold that has run out counts as expired, even before the job updates its row.
+  if (status === BookingStatus.Expired) {
+    bookings = bookings.where((booking) => or(
+      booking.status.eq(status),
+      and(booking.status.eq(BookingStatus.Pending), booking.expiresAt.lte(now)),
+    ));
+  } else if (status === BookingStatus.Pending) {
+    bookings = bookings.where((booking) => and(
+      booking.status.eq(status),
+      or(booking.expiresAt.isNull(), booking.expiresAt.gt(now)),
+    ));
+  } else if (status) {
+    bookings = bookings.where({ status });
+  }
+
+  const [rows, { total }] = await Promise.all([
+    bookings
+      .select(...bookingFields)
+      .include("sport", (sport) => sport.select("name"))
+      .include("payments", (payments) => payments.select("type", "status", "amount"))
+      .orderBy([
+        (booking) => (sort.descending ? booking[sort.field].desc() : booking[sort.field].asc()),
+        (booking) => booking.id.asc(),
+      ])
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+      .all(),
+    bookings.aggregate((aggregate) => ({ total: aggregate.count() })),
+  ]);
+  return { bookings: rows.map(addBalance), page, pageSize, total };
+}
+
+export async function getBookingDetails(id: string, user: AuthUser): Promise<BookingDetails> {
+  const booking = await db.orm.public.Booking
+    .where({ id })
     .select(...bookingFields)
     .include("sport", (sport) => sport.select("name"))
-    .orderBy((booking) => booking.startAt.asc())
-    .all();
-  return bookings
-    .map(withCurrentStatus)
-    .filter((booking) => input.status === undefined || booking.status === input.status);
+    .include("slot", (slot) => slot.select("name"))
+    .include("createdBy", (creator) => creator.select("name"))
+    .include("payments", (payments) => payments.select("type", "status", "amount"))
+    .first();
+  if (!booking || (!isStaff(user) && booking.userId !== user.id)) {
+    throw new AppError(StatusCodes.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking not found.");
+  }
+  return addBalance(booking);
 }
 
 async function getBooking(id: string): Promise<Booking> {

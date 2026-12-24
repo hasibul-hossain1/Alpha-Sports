@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { UserRole, UserStatus } from "../../../prisma/enums.js";
+import { pageFields, searchField } from "../../utils/listQuery.js";
 
 export const userParamsSchema = z.object({ userId: z.uuid() });
 
 export const listUsersSchema = z.object({
-  search: z.string().trim().max(255).optional(),
+  search: searchField,
   role: z.enum(UserRole).optional(),
   status: z.enum(UserStatus).optional(),
-  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  page: pageFields.page,
 });
 
 export const updateUserSchema = z.strictObject({

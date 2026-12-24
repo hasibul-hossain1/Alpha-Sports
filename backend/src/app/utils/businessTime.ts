@@ -33,6 +33,17 @@ export function getBusinessDay(businessDate: string, openTime: string): Period {
   return { startAt, endAt: new Date(startAt.getTime() + dayMs) };
 }
 
+// Covers whole business days. Either end can be left open.
+export function getDateRange(
+  { from, to }: { from?: string | undefined; to?: string | undefined },
+  openTime: string,
+): { startAt: Date | null; endAt: Date | null } {
+  return {
+    startAt: from === undefined ? null : getBusinessDay(from, openTime).startAt,
+    endAt: to === undefined ? null : getBusinessDay(to, openTime).endAt,
+  };
+}
+
 export function getSlotPeriod(businessDate: string, slot: Hours, openTime: string): Period {
   const opening = getBusinessDay(businessDate, openTime).startAt.getTime();
   const startAt = opening + minutesAfterOpening(slot.startTime, openTime) * minuteMs;

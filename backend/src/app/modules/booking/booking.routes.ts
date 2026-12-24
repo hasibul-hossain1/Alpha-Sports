@@ -12,6 +12,7 @@ bookingRouter.get("/availability", bookingController.getAvailability);
 bookingRouter.post("/", authMiddleware, bookingController.createBooking);
 bookingRouter.get("/my", authMiddleware, bookingController.listMyBookings);
 bookingRouter.get("/manage", authMiddleware, manageBookings, bookingController.listBookingsForManagement);
+bookingRouter.get("/:bookingId", authMiddleware, bookingController.getBooking);
 bookingRouter.patch("/:bookingId/cancel", authMiddleware, bookingController.cancelBooking);
 bookingRouter.patch("/:bookingId/confirm", authMiddleware, manageBookings, bookingController.confirmBooking);
 bookingRouter.patch("/:bookingId/complete", authMiddleware, manageBookings, bookingController.completeBooking);
