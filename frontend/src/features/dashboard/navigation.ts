@@ -1,4 +1,13 @@
-import { CalendarDaysIcon, CalendarPlusIcon, HouseIcon, ShieldCheckIcon, type LucideIcon } from "lucide-react";
+import {
+  CalendarDaysIcon,
+  CalendarOffIcon,
+  CalendarPlusIcon,
+  ClockIcon,
+  HouseIcon,
+  ShieldCheckIcon,
+  VolleyballIcon,
+  type LucideIcon,
+} from "lucide-react";
 import type { UserRole } from "@/features/auth/types";
 
 type Page = { title: string; href: string; icon: LucideIcon; roles: UserRole[] };
@@ -23,6 +32,14 @@ const sections: Section[] = [
     title: "Money",
     pages: [
       { title: "Payments to check", href: "/dashboard/payments/pending", icon: ShieldCheckIcon, roles: staff },
+    ],
+  },
+  {
+    title: "Turf",
+    pages: [
+      { title: "Slots", href: "/dashboard/slots", icon: ClockIcon, roles: staff },
+      { title: "Sports", href: "/dashboard/sports", icon: VolleyballIcon, roles: staff },
+      { title: "Closed times", href: "/dashboard/closed-times", icon: CalendarOffIcon, roles: staff },
     ],
   },
 ];

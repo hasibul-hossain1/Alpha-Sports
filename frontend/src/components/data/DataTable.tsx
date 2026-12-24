@@ -20,12 +20,19 @@ type DataTableProps<Row> = {
 // A table on wide screens. On phones each row becomes a card: the first cell is its title, and the rest carry labels.
 // The roles are written out because changing how a table is displayed can hide it from screen readers.
 export function DataTable<Row extends { id: string }>({ label, columns, rows, isStale }: DataTableProps<Row>) {
+  // A number that is followed by another column needs room, because it touches the right edge of its own.
+  const alignNumber = (index: number) => cn("md:text-right", index < columns.length - 1 && "md:pr-8");
+
   return (
     <Table role="table" aria-label={label} aria-busy={isStale} className={cn("max-md:block", isStale && "opacity-60")}>
       <TableHeader role="rowgroup" className="max-md:sr-only">
         <TableRow role="row" className="hover:bg-transparent">
-          {columns.map(({ header, isNumber }) => (
-            <TableHead key={header} role="columnheader" className={cn("text-muted-foreground", isNumber && "text-right")}>
+          {columns.map(({ header, isNumber }, index) => (
+            <TableHead
+              key={header}
+              role="columnheader"
+              className={cn("text-muted-foreground", isNumber && alignNumber(index))}
+            >
               {header}
             </TableHead>
           ))}
@@ -45,7 +52,7 @@ export function DataTable<Row extends { id: string }>({ label, columns, rows, is
                 data-label={header}
                 className={cn(
                   "py-3 max-md:p-0 max-md:whitespace-normal",
-                  isNumber && "tabular-nums md:text-right",
+                  isNumber && ["tabular-nums", alignNumber(index)],
                   index > 0 &&
                     "max-md:flex max-md:items-center max-md:justify-between max-md:gap-4 max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]",
                 )}

@@ -45,6 +45,11 @@ export function formatTimeOfDay(time: string): string {
   return formatTime(`2026-01-01T${time.slice(0, 5)}:00+06:00`);
 }
 
+// Reads what a date and time input gives, such as "2026-12-25T18:00", as Dhaka time.
+export function toTimestamp(dateTime: string): string {
+  return new Date(`${dateTime.slice(0, 16)}:00+06:00`).toISOString();
+}
+
 // "Fri 25 Dec, 6:00 PM"
 export function formatDateTime(timestamp: string): string {
   return `${formatDate(getDhakaDate(timestamp))}, ${formatTime(timestamp)}`;
