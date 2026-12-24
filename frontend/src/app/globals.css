@@ -8,6 +8,29 @@
 /* For the opening of the home page: it only plays when scripts run and the visitor allows motion. */
 @custom-variant opening (@media (prefers-reduced-motion: no-preference) and (scripting: enabled));
 
+/* The camera of the 3D field on the home page, as it stands when the field is finished. The values do not pass down
+   to other elements, because then every move would make the browser work out the styles of the whole field again. */
+@property --field-x { syntax: "*"; inherits: false; }
+@property --field-y { syntax: "*"; inherits: false; }
+@property --zoom { syntax: "*"; inherits: false; }
+@property --lean { syntax: "*"; inherits: false; }
+@property --turn { syntax: "*"; inherits: false; }
+@property --spin { syntax: "*"; inherits: false; }
+@utility camera {
+  --field-x: -820px;
+  --field-y: -460px;
+  --zoom: 0.62;
+  --lean: 62deg;
+  --turn: -72deg;
+  --spin: 0deg;
+  @variant md {
+    --field-x: -740px;
+    --field-y: -520px;
+    --zoom: 1;
+    --turn: -24deg;
+  }
+}
+
 /* For the 3D field on the home page: stands a flat picture on the grass and keeps it turned to the visitor. */
 @utility facing {
   transform-origin: bottom;

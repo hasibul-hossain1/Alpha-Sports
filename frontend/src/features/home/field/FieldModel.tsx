@@ -28,7 +28,7 @@ const lineUp = [
   { id: "blue-5", team: "blue", x: 860, y: 580 },
 ] as const;
 
-// Paper that flies up when red scores: where each piece ends, seen from the goal, and its colour.
+// Paper that flies up when red scores, with fewer pieces on phones: where each piece ends, seen from the goal, and its colour.
 const confetti = Array.from({ length: 48 }, (_, index) => ({
   x: spread(index, Math.SQRT2) * 420 - 330,
   y: spread(index, Math.E) * 460 - 230,
@@ -58,7 +58,7 @@ export function FieldModel() {
         {markings.map((d) => (
           <path key={d} data-line d={d} />
         ))}
-        <g data-marker className="opacity-0" stroke="none">
+        <g data-marker className="invisible opacity-0" stroke="none">
           <rect x="-34" y="-20" width="58" height="40" rx="7" className="fill-lit" />
           <rect x="-26" y="-12" width="30" height="24" rx="4" className="fill-wall" />
           <rect x="-46" y="-28" width="16" height="12" rx="4" className="fill-wall" />
@@ -69,12 +69,12 @@ export function FieldModel() {
       <div className="absolute top-[460px] left-[700px] size-0 translate-z-[2px] max-md:rotate-90">
         <span
           data-goal-word
-          className="absolute -translate-1/2 font-stencil text-[400px] leading-[0.85] font-extrabold tracking-wide text-chalk/85 uppercase opacity-0 max-md:text-[310px]"
+          className="absolute -translate-1/2 font-stencil text-[400px] leading-[0.85] font-extrabold tracking-wide text-chalk/85 uppercase invisible opacity-0 max-md:text-[310px]"
         >
           Goal
         </span>
       </div>
-      <div data-dusk className="absolute h-[920px] w-[1400px] translate-z-[3px] bg-[#0b0908] opacity-0" />
+      <div data-dusk className="absolute h-[920px] w-[1400px] translate-z-[3px] bg-[#0b0908] invisible opacity-0" />
       <div
         data-pools
         className="absolute h-[920px] w-[1400px] translate-z-[4px] bg-[radial-gradient(420px_300px_at_330px_300px,rgb(255_244_214/0.2),transparent),radial-gradient(420px_300px_at_1070px_300px,rgb(255_244_214/0.2),transparent),radial-gradient(620px_340px_at_700px_560px,rgb(255_244_214/0.16),transparent)]"
@@ -84,7 +84,7 @@ export function FieldModel() {
           key={left}
           data-roll
           style={{ left }}
-          className="absolute h-12 w-[140px] bg-linear-to-b from-[#10180a] via-[#6b9a3f] via-45% to-[#0d1408] opacity-0"
+          className="absolute h-12 w-[140px] bg-linear-to-b from-[#10180a] via-[#6b9a3f] via-45% to-[#0d1408] invisible opacity-0"
         />
       ))}
 
@@ -102,7 +102,7 @@ export function FieldModel() {
       {lineUp.map(({ id, team, x, y }) => (
         <div key={id} data-player={id} style={{ left: x, top: y }} className="absolute size-0 transform-3d">
           <span className="absolute -top-3 -left-7 h-6 w-14 translate-z-[5px] bg-[radial-gradient(closest-side,rgb(0_0_0/0.55),transparent)]" />
-          <span className="facing absolute bottom-0 -left-[29px] h-[96px] w-[58px]">
+          <span data-camera className="camera facing absolute bottom-0 -left-[29px] h-[96px] w-[58px]">
             <Player team={team} />
           </span>
         </div>
@@ -110,7 +110,7 @@ export function FieldModel() {
       <div data-match-ball className="absolute top-[460px] left-[700px] size-0 transform-3d">
         <span className="absolute -top-2 -left-4 h-4 w-8 translate-z-[5px] bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)]" />
         <span data-match-ball-height className="absolute size-0 transform-3d">
-          <span className="facing absolute bottom-0 -left-[13px] size-[26px]">
+          <span data-camera className="camera facing absolute bottom-0 -left-[13px] size-[26px]">
             <Football className="size-full" />
           </span>
         </span>
@@ -121,7 +121,7 @@ export function FieldModel() {
             key={index}
             data-confetti
             data-end={JSON.stringify({ x, y, z, rotationX: turn, rotationY: turn * 2 })}
-            className={cn("absolute h-3 w-2 opacity-0", colour)}
+            className={cn("invisible absolute h-3 w-2 opacity-0", colour, index >= 16 && "max-md:hidden")}
           />
         ))}
       </div>
@@ -143,7 +143,7 @@ function Wall({ className, lamps, children }: { className: string; lamps: number
       <span className="absolute inset-x-0 -top-4 flex justify-around">
         {Array.from({ length: lamps }, (_, index) => (
           <span key={index} data-floodlight className="relative h-9 w-24 rounded-xs bg-[#fff6dc]">
-            <span className="absolute top-1/2 left-1/2 size-[420px] -translate-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_244_214/0.75),rgb(255_236_190/0.18)_35%,transparent)]" />
+            <span className="absolute top-1/2 left-1/2 size-[420px] max-md:size-[280px] -translate-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_244_214/0.75),rgb(255_236_190/0.18)_35%,transparent)]" />
           </span>
         ))}
       </span>

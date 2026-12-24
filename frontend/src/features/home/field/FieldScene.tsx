@@ -19,6 +19,10 @@ const parts = [
 type View = { x: number; y: number; lean: number; turn: number; zoom: number };
 type Layout = { screenWidth: number; views: View[] };
 
+// The field, and the pictures on it that turn back to the visitor. These values do not pass down to other elements (see
+// globals.css), so a move of the camera only touches these few and stays light on a phone.
+const camera = "[data-camera]";
+
 // Reads where a piece of paper ends from the model.
 const end = (key: string) => (_: number, paper: HTMLElement) => JSON.parse(paper.dataset.end!)[key];
 
@@ -64,7 +68,7 @@ export function FieldScene() {
         const fit = gsap.utils.clamp(0.5, 1.6, Math.min(window.innerWidth / screenWidth, window.innerHeight / 800));
         const look = (index: number) => {
           const { x, y, lean, turn, zoom } = views[index];
-          return { "--x": `${-x}px`, "--y": `${-y}px`, "--lean": `${lean}deg`, "--turn": `${turn}deg`, "--zoom": zoom * fit };
+          return { "--field-x": `${-x}px`, "--field-y": `${-y}px`, "--lean": `${lean}deg`, "--turn": `${turn}deg`, "--zoom": zoom * fit };
         };
 
         const film = gsap.timeline({
@@ -81,32 +85,33 @@ export function FieldScene() {
           if (index < parts.length - 1) film.to(caption, { opacity: 0, duration: 0.08 }, index + 0.92);
         });
 
+        // "autoAlpha" also hides a part that is fully see-through, so that the phone does not have to draw it.
         film
           // Grass: the rolls run towards the visitor and leave the field behind them.
-          .fromTo("[data-world]", look(0), { ...look(0), duration: 0.6 }, 0)
+          .fromTo(camera, look(0), { ...look(0), duration: 0.6 }, 0)
           .fromTo("[data-strip]", { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.6, stagger: 0.035 }, 0)
-          .fromTo("[data-roll]", { y: -10, z: 16, scaleY: 1.5, opacity: 1 }, { y: 895, scaleY: 0.4, duration: 0.6, stagger: 0.035 }, 0)
-          .to("[data-roll]", { opacity: 0, duration: 0.03, stagger: 0.035 }, 0.6)
+          .fromTo("[data-roll]", { y: -10, z: 16, scaleY: 1.5, autoAlpha: 1 }, { y: 895, scaleY: 0.4, duration: 0.6, stagger: 0.035 }, 0)
+          .to("[data-roll]", { autoAlpha: 0, duration: 0.03, stagger: 0.035 }, 0.6)
           // Lines: the machine drives around the field.
-          .to("[data-world]", { ...look(1), duration: 0.35, ease: "sine.inOut" }, 0.85)
+          .to(camera, { ...look(1), duration: 0.35, ease: "sine.inOut" }, 0.85)
           .fromTo("[data-line]", { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.75 }, 1.1)
-          .to("[data-marker]", { opacity: 1, duration: 0.03 }, 1.08)
+          .to("[data-marker]", { autoAlpha: 1, duration: 0.03 }, 1.08)
           .fromTo("[data-marker]", { x: 700, y: 100 }, { motionPath: { path: "[data-outline]", autoRotate: true }, duration: 0.75, immediateRender: false }, 1.1)
-          .to("[data-marker]", { opacity: 0, duration: 0.03 }, 1.86)
+          .to("[data-marker]", { autoAlpha: 0, duration: 0.03 }, 1.86)
           // Goals: they grow out of the ground.
-          .to("[data-world]", { ...look(2), duration: 0.6, ease: "sine.inOut" }, 1.85)
+          .to(camera, { ...look(2), duration: 0.6, ease: "sine.inOut" }, 1.85)
           .fromTo("[data-world]", { "--rise": 0 }, { "--rise": 1, duration: 0.4, ease: "back.out(2)" }, 2.2)
           // Lights: one lamp after another, and the dark goes away.
-          .to("[data-world]", { ...look(3), duration: 0.8, ease: "sine.inOut" }, 2.9)
+          .to(camera, { ...look(3), duration: 0.8, ease: "sine.inOut" }, 2.9)
           .fromTo("[data-floodlight]", { opacity: 0.04 }, { opacity: 1, duration: 0.06, stagger: 0.06 }, 3.1)
-          .fromTo("[data-dusk]", { opacity: 0.45 }, { opacity: 0, duration: 0.55 }, 3.1)
-          .fromTo("[data-pools]", { opacity: 0 }, { opacity: 1, duration: 0.55 }, 3.1)
+          .fromTo("[data-dusk]", { autoAlpha: 0.45 }, { autoAlpha: 0, duration: 0.55 }, 3.1)
+          .fromTo("[data-pools]", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 }, 3.1)
           // Players: they run in, and red scores.
-          .to("[data-world]", { ...look(4), duration: 0.5, ease: "sine.inOut" }, 3.9)
-          .from("[data-player^=red]", { x: -420, opacity: 0, duration: 0.4, stagger: 0.03, ease: "power1.out" }, 3.95)
-          .from("[data-player^=blue]", { x: 420, opacity: 0, duration: 0.4, stagger: 0.03, ease: "power1.out" }, 3.95)
-          .from("[data-match-ball]", { opacity: 0, duration: 0.05 }, 4.1)
-          .to("[data-world]", { ...look(5), duration: 0.8, ease: "sine.inOut" }, 4.7)
+          .to(camera, { ...look(4), duration: 0.5, ease: "sine.inOut" }, 3.9)
+          .from("[data-player^=red]", { x: -420, autoAlpha: 0, duration: 0.4, stagger: 0.03, ease: "power1.out" }, 3.95)
+          .from("[data-player^=blue]", { x: 420, autoAlpha: 0, duration: 0.4, stagger: 0.03, ease: "power1.out" }, 3.95)
+          .from("[data-match-ball]", { autoAlpha: 0, duration: 0.05 }, 4.1)
+          .to(camera, { ...look(5), duration: 0.8, ease: "sine.inOut" }, 4.7)
           .to("[data-match-ball]", { x: 140, y: -240, duration: 0.2 }, 4.6)
           .to("[data-player=red-2]", { x: 390, y: -20, duration: 0.35 }, 4.45)
           .to("[data-player=blue-2]", { x: 40, y: -70, duration: 0.4 }, 4.6)
@@ -122,12 +127,13 @@ export function FieldScene() {
           .to("[data-player=blue-1]", { x: -4, y: 52, duration: 0.12 }, 5.24)
           .to("[data-world]", { "--pull": "14deg", duration: 0.04, yoyo: true, repeat: 1 }, 5.33)
           .to("[data-match-ball-height]", { z: 0, duration: 0.12, ease: "bounce.out" }, 5.36)
-          .to("[data-confetti]", { opacity: 1, duration: 0.02 }, 5.36)
+          .to("[data-confetti]", { autoAlpha: 1, duration: 0.02 }, 5.36)
           .to("[data-confetti]", { x: end("x"), y: end("y"), z: end("z"), rotationX: end("rotationX"), rotationY: end("rotationY"), duration: 0.5, ease: "power2.out" }, 5.36)
-          .fromTo("[data-goal-word]", { opacity: 1, clipPath: "inset(-10% 100% -10% 0%)" }, { clipPath: "inset(-10% 0% -10% 0%)", duration: 0.35 }, 5.5)
+          .to("[data-goal-word]", { autoAlpha: 1, duration: 0.01 }, 5.5)
+          .fromTo("[data-goal-word]", { clipPath: "inset(-10% 100% -10% 0%)" }, { clipPath: "inset(-10% 0% -10% 0%)", duration: 0.35 }, 5.5)
           .to("[data-player^=red]", { z: 34, duration: 0.07, ease: "power1.out", yoyo: true, repeat: 5, stagger: 0.02 }, 5.4)
           .to("[data-legs]", { scaleX: -1, svgOrigin: "30 60", duration: 0.05, ease: "steps(1)", yoyo: true, repeat: 28 }, 4)
-          .to("[data-world]", { ...look(6), duration: 0.4, ease: "sine.inOut" }, 5.6);
+          .to(camera, { ...look(6), duration: 0.4, ease: "sine.inOut" }, 5.6);
       }
     },
     { scope: scene },
@@ -136,7 +142,7 @@ export function FieldScene() {
   // The field turns a little towards the side where the mouse or the finger is.
   const turn = (event: React.PointerEvent) => {
     const side = event.clientX / window.innerWidth - 0.5;
-    gsap.to("[data-world]", { "--spin": `${side * -26}deg`, duration: 1.2, ease: "power2.out", overwrite: "auto" });
+    gsap.to(camera, { "--spin": `${side * -26}deg`, duration: 1.2, ease: "power2.out", overwrite: "auto" });
   };
 
   return (
@@ -145,7 +151,8 @@ export function FieldScene() {
         <div aria-hidden="true" className="absolute inset-0 perspective-[1300px] perspective-origin-[50%_30%]">
           <div
             data-world
-            className="absolute top-[42%] left-1/2 size-0 will-change-transform transform-3d [--spin:0deg] [transform:scale3d(var(--zoom),var(--zoom),var(--zoom))_rotateX(var(--lean))_rotateZ(calc(var(--turn)+var(--spin)))_translate(var(--x),var(--y))] max-md:[--lean:62deg] max-md:[--turn:-72deg] max-md:[--x:-820px] max-md:[--y:-460px] max-md:[--zoom:0.62] md:[--lean:62deg] md:[--turn:-24deg] md:[--x:-740px] md:[--y:-520px] md:[--zoom:1]"
+            data-camera
+            className="camera absolute top-[42%] left-1/2 size-0 will-change-transform transform-3d [transform:scale3d(var(--zoom),var(--zoom),var(--zoom))_rotateX(var(--lean))_rotateZ(calc(var(--turn)+var(--spin)))_translate(var(--field-x),var(--field-y))]"
           >
             <FieldModel />
           </div>
