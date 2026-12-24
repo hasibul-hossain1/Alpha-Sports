@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Alpha Sports website
 
-## Getting Started
+The public booking site and the dashboards for players, staff, and admins. The [main README](../README.md) covers the project, its setup, and where the sign-in token is kept.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
+```sh
+cp .env.example .env.local
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The [backend](../backend/) must run too. `API_URL` in `.env.local` holds its address.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where things are
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Folder | What it holds |
+| --- | --- |
+| `src/app` | The pages. `(site)` is public, and `dashboard` needs a signed-in user. `api/v1` forwards calls to the backend. |
+| `src/features` | One folder per topic, such as `booking` or `payment`, with its components, API hooks, and types |
+| `src/components` | Pieces that several features share. `ui` holds the shadcn components. |
+| `src/store` | The Redux store and the RTK Query setup |
+| `src/lib` | Small helpers for dates, money, form rules, and page addresses |
 
-## Learn More
+## How a page gets its data
 
-To learn more about Next.js, take a look at the following resources:
+1. A page in `src/app` shows a component from `src/features`.
+2. The component calls an RTK Query hook, such as `useListBookingsQuery`.
+3. The hook calls `/api/v1/...` on this website, and the route handler passes the call on with the user's token.
+4. A change, such as recording cash, marks the related data as old. RTK Query then loads it again wherever it is shown.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Adding a dashboard page
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Create the page under `src/app/dashboard`, then add it to `src/features/dashboard/navigation.ts` with the roles that may open it. The sidebar and the access check both read that file.

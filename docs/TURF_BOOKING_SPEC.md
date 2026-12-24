@@ -461,7 +461,7 @@ Ask the owner before building the affected part.
 4. Decided: SSLCommerz for online payments, and cash. See section 9.
 5. Decided: customers can book up to 7 days ahead. See section 8.
 6. What are the real opening hours, slots and prices? The figures in this file are examples.
-7. Which backend and frontend frameworks? Only Prisma and PostgreSQL are settled.
+7. Decided: Express for the API and Next.js for the website.
 
 ---
 

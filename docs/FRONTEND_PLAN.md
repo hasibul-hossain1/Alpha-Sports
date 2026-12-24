@@ -58,9 +58,9 @@ type BookingDetails = ListedBooking & { slot: { name: string | null } | null; cr
 type PaymentPage = { payments: ListedPayment[]; page: number; pageSize: number; total: number };
 ```
 
-- [ ] `sort` accepts `startAt`, `createdAt`, `totalAmount`, each with an optional `-` for descending. Default `-startAt`.
-- [ ] `status=Expired` includes pending bookings whose hold has passed. `status=Pending` excludes them.
-- [ ] Check against the running API: search, every filter, both sort directions, page 2, another player's booking returns 404, a player on `/payments` returns 403.
+- [x] `sort` accepts `startAt`, `createdAt`, `totalAmount`, each with an optional `-` for descending. Default `-startAt`.
+- [x] `status=Expired` includes pending bookings whose hold has passed. `status=Pending` excludes them.
+- [x] Check against the running API: search, every filter, both sort directions, page 2, another player's booking returns 404, a player on `/payments` returns 403.
 
 ### Task 2: SSLCommerz
 
@@ -74,53 +74,53 @@ recordGatewayPayment(validationId: string): Promise<Payment>
 getPaymentHold(booking: { createdAt: Date; expiresAt: Date }, now: Date): Date   // now + 10 min, at most createdAt + 30 min, never earlier than expiresAt
 ```
 
-- [ ] Unit tests: an invalid status, a wrong currency, and a missing booking reference are rejected. A risky payment asks for review. The hold is capped.
-- [ ] Sandbox test: pay, return, reload the return page, and find one `Paid` payment and a confirmed booking.
+- [x] Unit tests: an invalid status, a wrong currency, and a missing booking reference are rejected. A risky payment asks for review. The hold is capped.
+- [x] Sandbox test: pay, return, reload the return page, and find one `Paid` payment and a confirmed booking.
 
 ### Task 3: website base
 
-- [ ] shadcn, fonts, colours, Redux store, `baseApi` with the API's error format, toasts.
-- [ ] `app/api/v1/[...path]/route.ts` forwards method, query, and JSON body, and adds the token. It moves `accessToken` from sign-in responses into the cookie and clears the cookie on sign-out or 401.
-- [ ] `proxy.ts` redirects `/dashboard/*` without a cookie to `/sign-in?next=<page>`. `next` only accepts paths on this site.
+- [x] shadcn, fonts, colours, Redux store, `baseApi` with the API's error format, toasts.
+- [x] `app/api/v1/[...path]/route.ts` forwards method, query, and JSON body, and adds the token. It moves `accessToken` from sign-in responses into the cookie and clears the cookie on sign-out or 401.
+- [x] `proxy.ts` redirects `/dashboard/*` without a cookie to `/sign-in?next=<page>`. `next` only accepts paths on this site.
 
 ### Task 4: accounts
 
-- [ ] Sign in, sign up (then signed in automatically), Google with the mobile number step, forgot, reset, and verify.
-- [ ] Check: wrong password, taken email, short password, redirect back to the intended page, reload while signed in.
+- [x] Sign in, sign up (then signed in automatically), Google with the mobile number step, forgot, reset, and verify.
+- [x] Check: wrong password, taken email, short password, redirect back to the intended page, reload while signed in.
 
 ## Phase 2: booking and the player dashboard
 
 ### Task 5: Book and slot details
 
-- [ ] `/book`: today plus 7 days, slots with time, price, and state. `/book/[slotId]?date=`: details, sport, rules, and the button that holds the slot.
-- [ ] Signed-out players sign in and return to the same slot. Staff are pointed to New booking.
+- [x] `/book`: today plus 7 days, slots with time, price, and state. `/book/[slotId]?date=`: details, sport, rules, and the button that holds the slot.
+- [x] Signed-out players sign in and return to the same slot. Staff are pointed to New booking.
 
 ### Task 6: dashboard layout, my bookings, payment
 
-- [ ] `features/navigation.ts` lists the menu with roles. The sidebar collapses to icons, and becomes a drawer below 768 px.
-- [ ] Booking details: status, hold countdown, SSLCommerz, payment history, cancel up to 24 hours before.
+- [x] `features/navigation.ts` lists the menu with roles. The sidebar collapses to icons, and becomes a drawer below 768 px.
+- [x] Booking details: status, hold countdown, SSLCommerz, payment history, cancel up to 24 hours before.
 
 ## Phase 3: staff and admin
 
 ### Task 7: daily work
 
-- [ ] Today: sessions, taka to collect, payments to check, and the day's schedule.
-- [ ] All bookings: search, status, dates, sort, and pages in the URL. New booking for a phone customer on any date.
-- [ ] Confirm, complete, cancel, record cash, and verify or reject a risky payment.
+- [x] Today: sessions, taka to collect, payments to check, and the day's schedule.
+- [x] All bookings: search, status, dates, sort, and pages in the URL. New booking for a phone customer on any date.
+- [x] Confirm, complete, cancel, record cash, and verify or reject a risky payment.
 
 ### Task 8: setup
 
-- [ ] Slots (create, generate, edit with a warning about upcoming bookings, switch off), sports (full CRUD), closed times (with the list of affected bookings).
+- [x] Slots (create, generate, edit with a warning about upcoming bookings, switch off), sports (full CRUD), closed times (with the list of affected bookings).
 
 ### Task 9: admin
 
-- [ ] Users, special prices with a preview, all payments, refunds, reports with charts, field settings.
+- [x] Users, special prices with a preview, all payments, refunds, reports with charts, field settings.
 
 ## Phase 4: home page and final checks
 
 ### Task 10: home
 
-- [ ] Floodlight opening, painted headline, today's slots, rolling ball, venue facts, rules, footer. Reduced motion shows the finished state.
+- [x] Floodlight opening, painted headline, today's slots, rolling ball, venue facts, rules, footer. Reduced motion shows the finished state.
 
 ### Task 11: checks
 

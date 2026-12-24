@@ -8,7 +8,7 @@ The [Turf Booking System Spec](TURF_BOOKING_SPEC.md) is the source of truth for 
 
 Public registration always creates a `Player`, regardless of any role sent by the client. Only an `Admin` can change roles. Enforce permissions and booking ownership in the API. Use the [permissions table](TURF_BOOKING_SPEC.md#2-roles) when implementing each operation.
 
-| Role | Planned dashboard | Example summary from the database |
+| Role | Dashboard | Example summary from the database |
 | --- | --- | --- |
 | Player | Personal reservations, cancellations, and payment history | Next booking and balance due |
 | Staff | Daily schedule, all reservations, cash collection, slots, sports, and closures | Today’s confirmed sessions and cash received |
