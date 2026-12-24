@@ -45,7 +45,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <SidebarInset className="min-w-0">
           <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background px-3 sm:px-5">
             <SidebarTrigger />
-            <Logo className="md:hidden" />
+            <Logo className="lg:hidden" />
           </header>
           <div id="content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-8">
             {canOpen(pathname, user.role) ? (
@@ -63,7 +63,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 export function DashboardSkeleton() {
   return (
     <div className="flex flex-1" aria-hidden="true">
-      <div className="hidden w-64 bg-sidebar md:block" />
+      <div className="hidden w-64 bg-sidebar lg:block" />
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-20 sm:px-8">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-56" />

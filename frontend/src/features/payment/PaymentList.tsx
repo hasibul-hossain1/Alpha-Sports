@@ -37,7 +37,7 @@ const columns: Column<ListedPayment>[] = [
     cell: (payment) => (
       <span className="flex flex-col max-md:items-end">
         {describeMethod(payment)}
-        <span className="text-xs break-all text-muted-foreground">
+        <span className="text-xs wrap-anywhere whitespace-normal text-muted-foreground">
           {payment.transactionId ?? (payment.receivedBy && `Entered by ${payment.receivedBy.name}`)}
         </span>
       </span>

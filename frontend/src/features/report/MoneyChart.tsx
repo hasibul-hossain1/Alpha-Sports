@@ -23,7 +23,7 @@ export function MoneyChart({ days }: { days: ReportDay[] }) {
   const isLarge = bars.some((bar) => bar.received >= 100_000);
   return (
     <>
-      <ChartContainer config={{ received: { label: "Received", color: "var(--chart-1)" } }} className="aspect-auto h-72">
+      <ChartContainer config={{ received: { label: "Received", color: "var(--chart-1)" } }} className="aspect-auto h-72 [&_.recharts-surface]:rounded-sm [&_.recharts-surface:focus-visible]:ring-2 [&_.recharts-surface:focus-visible]:ring-ring">
         <BarChart data={bars} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis

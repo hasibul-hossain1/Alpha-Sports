@@ -37,8 +37,9 @@ export function UserMenu() {
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton size="lg" aria-label={`Account of ${user.name}`}>
-              <Avatar className="size-8 rounded-md after:hidden">
+            <SidebarMenuButton size="lg">
+              <span className="sr-only">Account of</span>
+              <Avatar className="size-8 rounded-md after:hidden" aria-hidden="true">
                 <AvatarImage src={user.avatarUrl ?? undefined} alt="" className="rounded-md" />
                 <AvatarFallback className="rounded-md bg-lit font-semibold text-wall">
                   {user.name.slice(0, 1).toUpperCase()}

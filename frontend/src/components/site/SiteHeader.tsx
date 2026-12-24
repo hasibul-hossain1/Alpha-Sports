@@ -6,9 +6,9 @@ import { AccountLink } from "./AccountLink";
 export function SiteHeader() {
   return (
     <header className="relative z-20 bg-wall text-chalk">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-5 max-[22rem]:px-4 sm:px-8">
         <Link href="/" className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lit">
-          <Logo />
+          <Logo className="max-[22rem]:text-sm" />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
           <AccountLink />

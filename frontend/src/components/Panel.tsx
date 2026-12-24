@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 // A titled box on a dashboard page.
 export function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -9,9 +11,9 @@ export function Panel({ title, children }: { title: string; children: React.Reac
 }
 
 // One line of a description list: the term on the left and its value on the right.
-export function Line({ term, children }: { term: string; children: React.ReactNode }) {
+export function Line({ term, children, className }: { term: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
+    <div className={cn("flex items-baseline justify-between gap-4", className)}>
       <dt className="text-muted-foreground">{term}</dt>
       <dd className="text-right font-medium tabular-nums">{children}</dd>
     </div>

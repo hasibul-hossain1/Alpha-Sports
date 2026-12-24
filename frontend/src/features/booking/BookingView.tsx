@@ -153,8 +153,8 @@ function ResultLine({ balance }: { balance: Balance }) {
   const [term, amount] =
     balance.refundable > 0 ? ["To be returned", balance.refundable] : ["Left to pay", balance.dueLeft];
   return (
-    <div className="mt-1 border-t pt-3 text-base">
-      <Line term={term}>{formatMoney(amount)}</Line>
-    </div>
+    <Line term={term} className="mt-1 border-t pt-3 text-base">
+      {formatMoney(amount)}
+    </Line>
   );
 }

@@ -97,7 +97,7 @@ getPaymentHold(booking: { createdAt: Date; expiresAt: Date }, now: Date): Date  
 
 ### Task 6: dashboard layout, my bookings, payment
 
-- [x] `features/navigation.ts` lists the menu with roles. The sidebar collapses to icons, and becomes a drawer below 768 px.
+- [x] `features/navigation.ts` lists the menu with roles. The sidebar collapses to icons, and becomes a drawer below 1024 px.
 - [x] Booking details: status, hold countdown, SSLCommerz, payment history, cancel up to 24 hours before.
 
 ## Phase 3: staff and admin

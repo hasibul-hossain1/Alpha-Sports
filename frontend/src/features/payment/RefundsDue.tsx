@@ -18,20 +18,27 @@ const columns: Column<RefundDue>[] = [
       <span className="flex flex-col">
         <Link
           href={`/dashboard/bookings/${booking.id}`}
-          className="w-fit font-medium text-primary underline underline-offset-4"
+          className="w-fit leading-6 font-medium text-primary underline underline-offset-4"
         >
           {booking.customerName}
         </Link>
-        <a href={`tel:${booking.customerPhone}`} className="w-fit text-muted-foreground tabular-nums">
+        <a href={`tel:${booking.customerPhone}`} className="w-fit leading-6 text-muted-foreground tabular-nums">
           {booking.customerPhone}
         </a>
       </span>
     ),
   },
-  { header: "Game", cell: (booking) => formatDateTime(booking.startAt) },
-  { header: "Booking", cell: (booking) => <StatusBadge status={booking.status} /> },
+  {
+    header: "Game",
+    cell: (booking) => (
+      <span className="flex flex-col items-start gap-1 max-md:items-end">
+        {formatDateTime(booking.startAt)}
+        <StatusBadge status={booking.status} />
+      </span>
+    ),
+  },
   { header: "Paid", isNumber: true, cell: ({ balance }) => formatMoney(balance.paid - balance.refunded) },
-  { header: "The turf keeps", isNumber: true, cell: (booking) => formatMoney(booking.cancellationFee ?? 0) },
+  { header: "Kept", isNumber: true, cell: (booking) => formatMoney(booking.cancellationFee ?? 0) },
   {
     header: "To return",
     isNumber: true,

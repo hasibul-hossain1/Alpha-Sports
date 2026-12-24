@@ -44,7 +44,7 @@ export function SignInForm() {
       <SubmitButton size="lg" isPending={isSubmitting}>
         Sign in
       </SubmitButton>
-      <Link href="/forgot-password" className="w-fit text-sm text-primary underline underline-offset-4">
+      <Link href="/forgot-password" className="w-fit py-0.5 text-sm text-primary underline underline-offset-4">
         Forgot your password?
       </Link>
     </form>

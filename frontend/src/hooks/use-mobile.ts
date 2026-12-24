@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react"
 
-const query = "(max-width: 767px)"
+// Matches the lg breakpoint, where the sidebar takes its own column. Tablets need the whole width for tables.
+const query = "(max-width: 1023px)"
 
 function subscribe(onChange: () => void) {
   const list = window.matchMedia(query)

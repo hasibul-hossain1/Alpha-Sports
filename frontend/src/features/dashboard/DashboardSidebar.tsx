@@ -27,7 +27,7 @@ export function DashboardSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-14 justify-center">
+      <SidebarHeader role="banner" className="h-14 justify-center">
         <Link
           href="/"
           aria-label="Alpha Sports website"

@@ -28,7 +28,8 @@
   --muted-foreground: #625c56;
   --accent: #e3edd6;
   --accent-foreground: var(--wall);
-  --destructive: var(--spray-red);
+  /* Darker than the paint on the wall, so that it stays readable on its own tint. */
+  --destructive: #a32424;
   --border: #d3d9c7;
   --input: #868c7a;
   --ring: var(--turf);

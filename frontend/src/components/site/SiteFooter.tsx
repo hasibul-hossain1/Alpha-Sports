@@ -11,10 +11,10 @@ export function SiteFooter() {
           <OpeningHours />
         </div>
         <nav aria-label="Footer" className="flex gap-6">
-          <Link href="/book" className="underline-offset-4 hover:underline">
+          <Link href="/book" className="py-1 underline-offset-4 hover:underline">
             Book a slot
           </Link>
-          <Link href="/dashboard/bookings" className="underline-offset-4 hover:underline">
+          <Link href="/dashboard/bookings" className="py-1 underline-offset-4 hover:underline">
             My bookings
           </Link>
         </nav>
