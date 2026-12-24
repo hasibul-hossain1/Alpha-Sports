@@ -6,7 +6,7 @@ Alpha Sports is a booking system for a single indoor turf in Bangladesh. Online,
 
 Players pay an advance online and settle the rest in cash when they arrive. Staff see the agreed price, the payments received, and the balance due on the same reservation.
 
-[Features](#features) · [Booking example](#a-friday-evening-booking) · [Design decision](#design-decision-the-database-refuses-double-bookings) · [Sign-in token](#where-the-sign-in-token-is-kept) · [Setup](#development-setup)
+[Live site](#live-site) · [Features](#features) · [Booking example](#a-friday-evening-booking) · [Design decision](#design-decision-the-database-refuses-double-bookings) · [Sign-in token](#where-the-sign-in-token-is-kept) · [Setup](#development-setup)
 
 ## The problem
 
@@ -14,7 +14,12 @@ A turf takes bookings by phone, at the counter, and online. When each has its ow
 
 ## Live site
 
-The live links and the test logins are added here after deployment.
+| | |
+| --- | --- |
+| Website | [turf.hasibulhossain.dev](https://turf.hasibulhossain.dev) |
+| API | [alpha-sports-turf-api.vercel.app](https://alpha-sports-turf-api.vercel.app) |
+
+Online payment runs in the SSLCommerz sandbox, so no real money moves.
 
 ## Features
 
