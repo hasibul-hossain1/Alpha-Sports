@@ -38,7 +38,8 @@ export function BookingSteps() {
         });
         rolling
           .fromTo(ball, { [axis]: 0 }, { [axis]: getDistance, duration: 1 }, 0)
-          .fromTo("[data-ball] svg", { rotation: 0 }, { rotation: getTurn, duration: 1 }, 0);
+          // Without "force3D" the browser draws the ball anew at every angle, so its lines stay sharp.
+          .fromTo("[data-ball] svg", { rotation: 0 }, { rotation: getTurn, duration: 1, force3D: false }, 0);
 
         for (const number of gsap.utils.toArray<HTMLElement>("[data-number]")) {
           const step = number.closest("li")!;

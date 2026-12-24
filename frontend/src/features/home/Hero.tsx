@@ -57,6 +57,14 @@ export function Hero() {
             preload
             fetchPriority="high"
           />
+          {/* The ball once more, above the enlarged grass, which would otherwise cover its lower part. */}
+          <Image
+            {...photo}
+            alt=""
+            fill
+            loading="eager"
+            className="z-1 [mask-image:radial-gradient(9%_26.7%_at_84.9%_73.3%,black_80%,transparent)]"
+          />
           {lamps.map((lamp, index) => (
             <span
               key={index}
