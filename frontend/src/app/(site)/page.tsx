@@ -7,6 +7,7 @@ import { BookingSteps } from "@/features/home/BookingSteps";
 import { DayScene, DaySceneSkeleton } from "@/features/home/day/DayScene";
 import { FieldScene } from "@/features/home/field/FieldScene";
 import { FreeTimes, FreeTimesSkeleton } from "@/features/home/FreeTimes";
+import { GrassScene } from "@/features/home/grass/GrassScene";
 import { Hero } from "@/features/home/Hero";
 import { PenaltyGame } from "@/features/home/penalty/PenaltyGame";
 import { TeamMaker } from "@/features/home/teams/TeamMaker";
@@ -46,6 +47,7 @@ export default function HomePage() {
         <h2 className="text-3xl sm:text-4xl">Before you book</h2>
         <BookingRules />
       </section>
+      <GrassScene />
     </main>
   );
 }

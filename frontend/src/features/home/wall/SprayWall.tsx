@@ -111,7 +111,7 @@ export function SprayWall({ children }: { children: React.ReactNode }) {
       {children}
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pb-12 sm:px-8 md:pb-16">
         <div className="flex flex-col gap-2 border-t border-chalk/25 pt-8 md:flex-row md:items-end md:justify-between md:gap-10">
-          <h2 className="text-3xl sm:text-4xl">Leave your mark</h2>
+          <h2 className="shrink-0 text-3xl sm:text-4xl">Leave your mark</h2>
           <p className="max-w-md text-lg text-pretty text-sidebar-foreground">
             Press and drag to spray this wall. Stay in one place, and the paint starts to run.
           </p>
