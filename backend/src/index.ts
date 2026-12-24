@@ -1,4 +1,6 @@
 import "dotenv/config";
+// Vercel looks for an Express import in this file to know where the server starts.
+import "express";
 import type { Server } from "node:http";
 import { app } from "./app/app.js";
 import { expireStaleBookings } from "./app/modules/booking/booking.service.js";
