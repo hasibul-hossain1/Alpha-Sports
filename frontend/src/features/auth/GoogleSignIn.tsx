@@ -14,6 +14,9 @@ import { GoogleButton, isGoogleAvailable } from "./GoogleButton";
 import { mobileNumberSchema } from "./schemas";
 import { useSignedIn } from "./useSignedIn";
 
+const linkFirst =
+  "This email already has an account. Sign in with your password, then connect Google on your Profile page.";
+
 // A new Google user has no mobile number yet, so the API asks for one before it creates the account.
 export function GoogleSignIn() {
   const [signIn, { isLoading }] = useSignInWithGoogleMutation();
@@ -32,6 +35,7 @@ export function GoogleSignIn() {
     } catch (error) {
       const { code, message } = toApiError(error);
       if (code === "MOBILE_NUMBER_REQUIRED") setCredential(newCredential);
+      else if (code === "GOOGLE_LINK_REQUIRED") setProblem(linkFirst);
       else setProblem(message);
     }
   };
@@ -40,7 +44,11 @@ export function GoogleSignIn() {
     try {
       onSignedIn(await signIn({ credential: credential ?? "", mobileNumber }).unwrap());
     } catch (error) {
-      showApiError(form, error);
+      if (toApiError(error).code === "CONFLICT") {
+        form.setError("mobileNumber", { message: "Another account already uses this number." });
+      } else {
+        showApiError(form, error);
+      }
     }
   });
 

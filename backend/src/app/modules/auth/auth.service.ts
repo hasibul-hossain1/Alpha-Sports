@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and } from "@prisma/orm-postgres/orm-client";
+import { and, or } from "@prisma/orm-postgres/orm-client";
 import bcrypt from "bcrypt";
 import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
@@ -122,6 +122,22 @@ export async function signIn(input: SignInInput): Promise<SignedInSession> {
   return startSession(user.id);
 }
 
+type GoogleIdentity = Awaited<ReturnType<typeof verifyGoogleCredential>>;
+
+// Finds nothing when the account is closed or belongs to another Google account.
+function connectGoogle(user: Pick<AuthUser, "id" | "emailVerifiedAt">, identity: GoogleIdentity): Promise<AuthUser | null> {
+  return db.orm.public.User
+    .where((account) => and(
+      account.id.eq(user.id),
+      account.email.eq(identity.email),
+      account.status.eq(UserStatus.Active),
+      account.deletedAt.isNull(),
+      or(account.googleSubject.isNull(), account.googleSubject.eq(identity.sub)),
+    ))
+    .select(...publicUserFields)
+    .updateFirst({ googleSubject: identity.sub, emailVerifiedAt: user.emailVerifiedAt ?? new Date() });
+}
+
 export async function signInWithGoogle(input: GoogleSignInInput): Promise<SignedInSession> {
   const identity = await verifyGoogleCredential(input.credential);
   const linkedUser = await db.orm.public.User
@@ -134,16 +150,21 @@ export async function signInWithGoogle(input: GoogleSignInInput): Promise<Signed
 
   const existingUser = await db.orm.public.User
     .where({ email: identity.email })
-    .select("id")
+    .select("id", "emailVerifiedAt")
     .first();
   if (existingUser) {
-    throw new AppError(StatusCodes.CONFLICT, "GOOGLE_LINK_REQUIRED", "Sign in to your existing account and link Google.");
+    // Google is authoritative for Gmail and verified Google Workspace addresses. Any other address may have a new owner
+    // since Google checked it, so there the user has to know the password as well.
+    if (!identity.email.endsWith("@gmail.com") && !identity.hd) {
+      throw new AppError(StatusCodes.CONFLICT, "GOOGLE_LINK_REQUIRED", "Sign in to your existing account and link Google.");
+    }
+    const user = await connectGoogle(existingUser, identity);
+    if (!user) {
+      throw invalidCredentials();
+    }
+    return startSession(user.id);
   }
 
-  // Google is authoritative for Gmail and verified Google Workspace addresses.
-  if (!identity.email.endsWith("@gmail.com") && !identity.hd) {
-    throw new AppError(StatusCodes.FORBIDDEN, "GOOGLE_SIGN_UP_UNAVAILABLE", "Register with email and password, then link Google.");
-  }
   if (!input.mobileNumber) {
     throw new AppError(StatusCodes.BAD_REQUEST, "MOBILE_NUMBER_REQUIRED", "Mobile number is required to create an account.");
   }
@@ -165,24 +186,7 @@ export async function linkGoogle(user: AuthUser, credential: string): Promise<Au
     throw new AppError(StatusCodes.BAD_REQUEST, "GOOGLE_EMAIL_MISMATCH", "Use a Google account with the same email address.");
   }
 
-  const account = await db.orm.public.User
-    .where({ id: user.id })
-    .select("googleSubject")
-    .first();
-  if (account?.googleSubject === identity.sub) {
-    return user;
-  }
-
-  const linked = await db.orm.public.User
-    .where((account) => and(
-      account.id.eq(user.id),
-      account.email.eq(identity.email),
-      account.status.eq(UserStatus.Active),
-      account.deletedAt.isNull(),
-      account.googleSubject.isNull(),
-    ))
-    .select(...publicUserFields)
-    .updateFirst({ googleSubject: identity.sub });
+  const linked = await connectGoogle(user, identity);
   if (!linked) {
     throw new AppError(StatusCodes.CONFLICT, "GOOGLE_LINK_CONFLICT", "This account cannot be linked to that Google account.");
   }

@@ -23,4 +23,8 @@ Send the access token in the `Authorization: Bearer <token>` header. A token wor
 
 Passwords must have at least 8 characters and fit bcrypt's 72-byte input limit. Mobile numbers use E.164 format. Bangladeshi mobile numbers entered as `01XXXXXXXXX` are normalized to `+8801XXXXXXXXX`. Providing a number does not verify ownership of it.
 
-For Google sign-in, POST the ID token from the Google Identity Services JavaScript callback. Existing Google sessions identify the account by Google's stable subject ID. Gmail and Google Workspace accounts can register directly. An existing Alpha Sports account must sign in first and then link the Google account with the same email address.
+For Google sign-in, POST the ID token from the Google Identity Services JavaScript callback. Once an account is linked, Google's stable subject ID finds it. Before that, the email decides:
+
+- **No account has the email:** the API answers `MOBILE_NUMBER_REQUIRED`. Send the same credential with a `mobileNumber` to create a Player account.
+- **An account has it, and Google runs the address (Gmail or Google Workspace):** the API links Google and signs the user in. The account's password keeps working, even if the email was never verified before.
+- **An account has it, and Google does not run the address:** the API answers `GOOGLE_LINK_REQUIRED`, because the address may have a new owner by now. The user signs in with the password and then links Google with `POST /google/link`.

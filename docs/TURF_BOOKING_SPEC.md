@@ -49,7 +49,7 @@ Permissions (**Default**, except slot and sport management, which is Decided):
 
 **Security:** public signup must never accept `role` from the request. Always create `Player`. Only an Admin can change roles.
 
-**Authentication (Decided):** support email/password and Google sign-in. Require a mobile number when creating an account. Link Google to an existing account only after the user signs in to that account. The API uses JWT bearer tokens and keeps a revocable session record for each token. Verification and password reset emails are sent with Resend. Default: users can sign in and book before verifying their email.
+**Authentication (Decided):** support email/password and Google sign-in. Require a mobile number when creating an account. Google opens the account that already has the same Gmail or Google Workspace address, and the password of that account keeps working. With any other address, link Google only after the user signs in to that account. The API uses JWT bearer tokens and keeps a revocable session record for each token. Verification and password reset emails are sent with Resend. Default: users can sign in and book before verifying their email.
 
 ---
 
