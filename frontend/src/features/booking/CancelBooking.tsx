@@ -21,7 +21,7 @@ export function CancelMyBooking({ booking }: { booking: BookingDetails }) {
       </p>
     );
   }
-  return <CancelDialog booking={booking} kept={getKeptAmount(booking, "customer", now)} />;
+  return <CancelDialog booking={booking} payer="you" kept={getKeptAmount(booking, "customer", now)} />;
 }
 
 // Staff can cancel at any time. Who asked for it decides how much money goes back.
@@ -36,6 +36,7 @@ export function CancelForCustomer({ booking }: { booking: BookingDetails }) {
   return (
     <CancelDialog
       booking={booking}
+      payer="the customer"
       kept={getKeptAmount(booking, askedByCustomer ? "customer" : "turf", now)}
       requestedByCustomer={askedByCustomer}
     >
@@ -60,12 +61,14 @@ export function CancelForCustomer({ booking }: { booking: BookingDetails }) {
 
 type CancelDialogProps = {
   booking: BookingDetails;
+  // Who gets the money back, as the reader would say it.
+  payer: "you" | "the customer";
   kept: number;
   requestedByCustomer?: boolean;
   children?: React.ReactNode;
 };
 
-function CancelDialog({ booking, kept, requestedByCustomer, children }: CancelDialogProps) {
+function CancelDialog({ booking, payer, kept, requestedByCustomer, children }: CancelDialogProps) {
   const [cancelBooking] = useCancelBookingMutation();
   const paid = booking.balance.paid - booking.balance.refunded;
 
@@ -79,7 +82,7 @@ function CancelDialog({ booking, kept, requestedByCustomer, children }: CancelDi
       title="Cancel this booking?"
       description={
         paid > 0
-          ? `The turf keeps ${formatMoney(kept)} and returns ${formatMoney(paid - kept)} to the customer. Someone else can then book this time.`
+          ? `The turf keeps ${formatMoney(kept)} and returns ${formatMoney(paid - kept)} to ${payer}. Someone else can then book this time.`
           : "Nothing has been paid, so nothing is owed. Someone else can then book this time."
       }
       action="Cancel booking"

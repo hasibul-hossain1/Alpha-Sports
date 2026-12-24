@@ -30,7 +30,7 @@ Players need to see free times and book without phoning. Staff and admins need o
 | Staff | Today's schedule, all bookings, new booking for a phone customer, payments to check, slots, sports, closed times |
 | Admin | Everything staff have, plus all payments, refunds, special prices, reports, users, field settings |
 
-All roles share one dashboard layout. A single menu file lists each page with the roles that can see it, and the sidebar renders from that list. The sidebar collapses to icons on a computer and becomes a drawer on a phone. The API enforces the same roles.
+All roles share one dashboard layout. A single menu file lists each page with the roles that can see it, and the sidebar renders from that list. The sidebar collapses to icons on a computer and becomes a drawer on phones and tablets. The API enforces the same roles.
 
 ## Look
 
