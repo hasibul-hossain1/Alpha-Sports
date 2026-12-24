@@ -47,7 +47,7 @@ The colours and lettering come from the venue: painted brick, grass under floodl
 
 Big Shoulders Stencil is for the headline and page numerals only. Archivo is for everything else.
 
-**The one bold moment** is the home page. It opens dark, the floodlights come on one after another, and the headline appears as if painted on the grass. Today's free slots sit directly below it. A ball then rolls along a touchline as the visitor scrolls through the three booking steps. Everything else stays quiet, and visitors who prefer reduced motion get the finished page at once.
+**The one bold moment** is the home page. It opens dark, the floodlights come on one after another, and the headline appears as if painted on the grass. This runs again each time the visitor comes back to that section. Today's free slots sit directly below it. A ball then rolls along a touchline as the visitor scrolls through the three booking steps. Everything else stays quiet, and visitors who prefer reduced motion get the finished page at once.
 
 ## API changes
 

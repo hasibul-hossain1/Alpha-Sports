@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 // The photo is three times as wide as it is tall, and at least 57rem wide.
 const photo = { src: "/turf.jpg", sizes: "max(100vw, 57rem)" };
@@ -16,10 +16,8 @@ const lamps = [
   { left: "88.2%", top: "17%", width: "26%" },
 ];
 
-// The lights come on once per visit, and not each time the visitor returns to this page.
-let hasOpened = false;
-
 // The page opens in the dark. The floodlights come on one after another, and then the headline is painted on the grass.
+// This happens again each time the visitor comes back to this section.
 // The "opening" classes set the dark start. Without scripts or with reduced motion, everything is lit from the start.
 export function Hero() {
   const hero = useRef<HTMLElement>(null);
@@ -27,7 +25,7 @@ export function Hero() {
   useGSAP(
     () => {
       gsap.matchMedia(hero).add("(prefers-reduced-motion: no-preference) and (scripting: enabled)", () => {
-        const opening = gsap.timeline({ delay: 0.2, onComplete: () => void (hasOpened = true) });
+        const opening = gsap.timeline({ delay: 0.2 });
         lamps.forEach((_, index) => {
           const at = index * 0.22;
           const darkness = 0.75 * (1 - (index + 1) / lamps.length);
@@ -39,7 +37,9 @@ export function Hero() {
           .to("[data-lamp]", { opacity: 0.5, duration: 1 })
           .to("h1", { clipPath: "inset(-10% 0% -10% 0%)", duration: 1.1, ease: "power1.inOut" }, "<-0.3");
 
-        if (hasOpened) opening.progress(1);
+        // The lights go off while nobody can see them. They come on again when the section fills 40% of the screen.
+        ScrollTrigger.create({ trigger: hero.current, end: "bottom top", onLeave: () => opening.pause(0) });
+        ScrollTrigger.create({ trigger: hero.current, end: "bottom 40%", onEnterBack: () => opening.play() });
       });
     },
     { scope: hero },
