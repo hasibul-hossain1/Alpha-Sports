@@ -39,8 +39,9 @@ export function formatTime(timestamp: string): string {
   return clock.format(new Date(timestamp));
 }
 
-// "6:00 PM", from a time of day such as "18:00"
+// "6:00 PM", from a time of day such as "18:00". 12:00 AM is easy to misread, so it is "midnight".
 export function formatTimeOfDay(time: string): string {
+  if (time.startsWith("00:00")) return "midnight";
   return formatTime(`2026-01-01T${time.slice(0, 5)}:00+06:00`);
 }
 
