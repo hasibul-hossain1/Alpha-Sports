@@ -2,6 +2,7 @@ import "dotenv/config";
 import type { Server } from "node:http";
 import { app } from "./app/app.js";
 import { expireStaleBookings } from "./app/modules/booking/booking.service.js";
+import { retryWaitingPayments } from "./app/modules/payment/payment.service.js";
 
 async function bootstrap(): Promise<void> {
   const configuredPort = process.env.PORT ?? "5000";
@@ -23,9 +24,11 @@ async function bootstrap(): Promise<void> {
   });
 
   setInterval(() => {
-    void expireStaleBookings().catch((error: unknown) => {
-      console.error("Expiring bookings failed", error instanceof Error ? error.name : "UnknownError");
-    });
+    for (const job of [expireStaleBookings, retryWaitingPayments]) {
+      void job().catch((error: unknown) => {
+        console.error(`${job.name} failed:`, error instanceof Error ? error.name : "UnknownError");
+      });
+    }
   }, 60 * 1000);
 
   const address = server.address();

@@ -66,3 +66,4 @@ Big Shoulders Stencil is for the headline and page numerals only. Archivo is for
 3. Starting a payment keeps the slot for another 10 minutes, up to 30 minutes after the booking was made.
 4. If the money arrives after the hold ended, the booking is confirmed when the time is still free. Otherwise it stays expired and shows up under refunds.
 5. SSLCommerz can mark a payment as risky. Staff check those by hand before the booking is confirmed.
+6. If SSLCommerz does not answer, the API asks again every minute for a day. Until then the customer reads that the payment is not confirmed yet.

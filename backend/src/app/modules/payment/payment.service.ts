@@ -4,7 +4,7 @@ import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { BookingStatus, PaymentMethod, PaymentStatus, PaymentType } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
-import { getDateRange } from "../../utils/businessTime.js";
+import { dayMs, getDateRange } from "../../utils/businessTime.js";
 import { hasSqlState } from "../../utils/hasSqlState.js";
 import { getLikePattern } from "../../utils/listQuery.js";
 import type { PlainRow } from "../../utils/plainRow.js";
@@ -24,6 +24,7 @@ import {
   gatewayProvider,
   isGatewayAvailable,
   validateGatewayPayment,
+  type GatewayPayment,
 } from "./gateway.js";
 import { advanceAmount, getBalance, type Balance } from "./paymentRules.js";
 import type {
@@ -167,9 +168,42 @@ export async function startGatewayPayment(input: StartGatewayPaymentInput, user:
   return { url };
 }
 
+// Payments that could not be saved because SSLCommerz or the database did not answer, with the time each one came in.
+// A restart clears this list, so the log keeps each reference too.
+const waitingPayments = new Map<string, number>();
+
 // The customer's browser and SSLCommerz's own notice can both report the same payment.
 export async function recordGatewayPayment(validationId: string): Promise<Payment> {
-  const { bookingId, transactionId, amount, isRisky } = await validateGatewayPayment(validationId);
+  try {
+    const payment = await saveGatewayPayment(await validateGatewayPayment(validationId));
+    waitingPayments.delete(validationId);
+    return payment;
+  } catch (error) {
+    if (error instanceof AppError && error.code !== "GATEWAY_ERROR") {
+      // SSLCommerz answered, so another try would end the same way.
+      waitingPayments.delete(validationId);
+      console.error("A gateway payment was refused:", error.code, JSON.stringify(validationId));
+    } else if (!waitingPayments.has(validationId)) {
+      waitingPayments.set(validationId, Date.now());
+      console.error("A gateway payment waits for another try:", JSON.stringify(validationId));
+    }
+    throw error;
+  }
+}
+
+// Runs every minute, so a short outage does not lose a payment. It gives up after a day.
+export async function retryWaitingPayments(): Promise<void> {
+  await Promise.all([...waitingPayments].map(async ([validationId, since]) => {
+    if (Date.now() - since > dayMs) {
+      waitingPayments.delete(validationId);
+      return;
+    }
+    await recordGatewayPayment(validationId).catch(() => undefined);
+  }));
+}
+
+async function saveGatewayPayment(gatewayPayment: GatewayPayment): Promise<Payment> {
+  const { bookingId, transactionId, amount, isRisky } = gatewayPayment;
   const { id: fieldId } = await getField();
 
   return runPaymentTransaction(async (tx) => {
@@ -209,9 +243,8 @@ export async function finishGatewayPayment(result: GatewayReturn, validationId?:
     const { status } = await recordGatewayPayment(validationId);
     if (status === PaymentStatus.Failed) return "failed";
     return status === PaymentStatus.Paid ? "paid" : "review";
-  } catch (error) {
+  } catch {
     // The customer may have paid, so this must not read as a failed payment.
-    console.error("A gateway payment was not saved:", error instanceof AppError ? error.code : "UnknownError");
     return "unconfirmed";
   }
 }
@@ -352,11 +385,22 @@ export async function listPendingPayments(): Promise<(Payment & { booking: Booki
     .all();
 }
 
+// Money goes back after a cancellation or a late payment. A booking that takes place can have too much as well,
+// when an online payment arrives after staff took the same money in cash.
 export async function listRefundsDue(): Promise<(Booking & { balance: Balance })[]> {
   const bookings = await db.orm.public.Booking
-    .where((booking) => and(
-      booking.status.in([BookingStatus.Cancelled, BookingStatus.Expired]),
-      booking.payments.some((payment) => payment.status.eq(PaymentStatus.Paid)),
+    .where((booking) => or(
+      and(
+        booking.status.in([BookingStatus.Cancelled, BookingStatus.Expired]),
+        booking.payments.some((payment) => payment.status.eq(PaymentStatus.Paid)),
+      ),
+      and(
+        booking.status.in([BookingStatus.Confirmed, BookingStatus.Completed]),
+        booking.payments.some((payment) => and(
+          payment.status.eq(PaymentStatus.Paid),
+          payment.method.eq(PaymentMethod.OnlinePayment),
+        )),
+      ),
     ))
     .select(...bookingFields)
     .include("payments", (payments) => payments.select("type", "status", "amount"))

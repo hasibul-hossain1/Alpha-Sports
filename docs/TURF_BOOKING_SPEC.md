@@ -429,12 +429,13 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 - Cash: `method = Cash`, `paymentProvider` null, `receivedById` required. Staff record it.
 - Online: `method = OnlinePayment`, `paymentProvider = SSLCommerz`. The server asks SSLCommerz to validate every payment, and saves the amount that SSLCommerz reports. A result in the customer's browser is never trusted.
 - A transaction is saved once, even when the customer's browser and the SSLCommerz notice (IPN) both report it.
+- When SSLCommerz does not answer, the server keeps the payment's reference and asks again every minute for a day.
 - **Advance (Decided):** 500 taka, or the full price when it is lower. Payments that reach the advance confirm the booking.
 - Starting an online payment holds the slot for another 10 minutes, at most 30 minutes after the booking was made.
 - If the money arrives after the hold ended, the booking gets its time back when it is still free. Otherwise the booking stays `Expired` and the money is refundable.
 - SSLCommerz can mark a payment as risky. That payment stays `Pending`, and `expiresAt` is null so the booking keeps its slot, until staff verify or reject it. After a rejection the customer gets another 10 minutes.
-- **Cancellation (Decided):** `Booking.cancellationFee` is what the business keeps. It is 0 when the turf cancels and half the advance when the customer cancels in time. Default: it is the whole advance when staff cancel for a customer less than 24 hours before the start.
-- `Refundable = sum(Paid Advance and Due) - sum(Paid Refund) - cancellationFee` for a cancelled or expired booking. Only an Admin records refunds. An online refund is made in the SSLCommerz merchant panel first, and its reference is saved here.
+- **Cancellation (Decided):** `Booking.cancellationFee` is what the business keeps. It is 0 when the turf cancels and half the advance when the customer cancels in time. Default: it is the whole advance when staff cancel for a customer less than 24 hours before the start. It is never more than the customer has paid.
+- `Refundable = sum(Paid Advance and Due) - sum(Paid Refund) - cancellationFee` for a cancelled or expired booking. For other bookings, `totalAmount` takes the place of the fee, because an online payment can arrive after staff took the same money in cash. Only an Admin records refunds. An online refund is made in the SSLCommerz merchant panel first, and its reference is saved here.
 
 ---
 

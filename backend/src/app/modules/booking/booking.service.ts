@@ -368,13 +368,12 @@ export async function cancelBooking(id: string, input: CancelBookingInput, user:
       );
     }
   }
+  const payments = await db.orm.public.Payment.where({ bookingId: id }).select("type", "status", "amount").all();
+  const { paid, refunded } = getBalance(booking, payments);
   const cancelledFor = isStaff(user) && !input.requestedByCustomer ? "turf" : "customer";
-  return changeStatus(
-    booking,
-    [BookingStatus.Pending, BookingStatus.Confirmed],
-    BookingStatus.Cancelled,
-    getCancellationFee(booking.totalAmount, cancelledFor, inTime),
-  );
+  // The turf can only keep money that it has, so cancelling an unpaid hold costs nothing.
+  const fee = Math.min(getCancellationFee(booking.totalAmount, cancelledFor, inTime), paid - refunded);
+  return changeStatus(booking, [BookingStatus.Pending, BookingStatus.Confirmed], BookingStatus.Cancelled, fee);
 }
 
 export async function expireStaleBookings(): Promise<void> {
