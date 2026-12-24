@@ -107,6 +107,13 @@ export async function updatePricingRule(id: string, input: UpdatePricingRuleInpu
   return updated;
 }
 
+// A booking keeps the price it was made at, so nothing refers to a rule after it is gone.
+export async function deletePricingRule(id: string): Promise<void> {
+  if (!await db.orm.public.PricingRule.where({ id }).select("id").deleteFirst()) {
+    throw ruleNotFound();
+  }
+}
+
 export async function previewPrices(businessDate: string): Promise<SlotPrice[]> {
   const [slots, rules] = await Promise.all([
     listSlots(),

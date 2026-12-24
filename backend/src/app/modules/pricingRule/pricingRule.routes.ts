@@ -12,3 +12,4 @@ pricingRuleRouter.get("/", pricingRuleController.listPricingRules);
 pricingRuleRouter.get("/preview", pricingRuleController.previewPrices);
 pricingRuleRouter.post("/", pricingRuleController.createPricingRule);
 pricingRuleRouter.patch("/:pricingRuleId", pricingRuleController.updatePricingRule);
+pricingRuleRouter.delete("/:pricingRuleId", pricingRuleController.deletePricingRule);

@@ -53,3 +53,14 @@ export const updatePricingRule: AuthHandler = catchAsync<AuthLocals>(async (req,
     data: { pricingRule },
   });
 });
+
+export const deletePricingRule: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const { pricingRuleId } = pricingRuleParamsSchema.parse(req.params);
+  await pricingRuleService.deletePricingRule(pricingRuleId);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Pricing rule deleted.",
+    data: null,
+  });
+});
