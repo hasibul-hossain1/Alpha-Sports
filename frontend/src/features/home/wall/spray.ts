@@ -15,6 +15,8 @@ export function createSpray(canvas: HTMLCanvasElement) {
 
   // Gives the canvas as many pixels as it covers on the screen. A new size starts with a clean wall.
   const fit = () => {
+    // Comes first, because a visitor who returns to this page gets a new can on a canvas that already has its size.
+    reach = canvas.clientWidth < 640 ? 15 : 24;
     const sharpness = Math.min(window.devicePixelRatio, 2);
     const width = Math.round(canvas.clientWidth * sharpness);
     const height = Math.round(canvas.clientHeight * sharpness);
@@ -22,7 +24,6 @@ export function createSpray(canvas: HTMLCanvasElement) {
     canvas.width = width;
     canvas.height = height;
     paint.scale(sharpness, sharpness);
-    reach = canvas.clientWidth < 640 ? 15 : 24;
   };
 
   const dot = (x: number, y: number, radius: number) => {

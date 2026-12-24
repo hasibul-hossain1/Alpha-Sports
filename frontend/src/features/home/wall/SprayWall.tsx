@@ -70,6 +70,9 @@ export function SprayWall({ children }: { children: React.ReactNode }) {
         timeline.call(putCanAway);
         demo.current = timeline;
       });
+
+      // Next.js keeps this page while another one is open, so a can that is still spraying has to stop.
+      return () => spray.current!.release();
     },
     { scope: wall },
   );
