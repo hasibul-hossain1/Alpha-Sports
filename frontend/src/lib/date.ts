@@ -1,0 +1,50 @@
+// The turf runs on Dhaka time, whatever the visitor's own timezone is.
+// A plain date is a Dhaka calendar date written as YYYY-MM-DD.
+const timeZone = "Asia/Dhaka";
+const dayMs = 24 * 60 * 60 * 1000;
+
+const isoDate = new Intl.DateTimeFormat("en-CA", { timeZone });
+const shortDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const longDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "UTC" });
+const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+
+export function getDhakaDate(value: string | Date): string {
+  return isoDate.format(new Date(value));
+}
+
+export function getToday(): string {
+  return getDhakaDate(new Date());
+}
+
+export function isDate(value: string | null | undefined): value is string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") && !Number.isNaN(Date.parse(value ?? ""));
+}
+
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * dayMs).toISOString().slice(0, 10);
+}
+
+// "Fri 25 Dec"
+export function formatDate(date: string): string {
+  return shortDate.format(new Date(date)).replace(",", "");
+}
+
+// "Friday 25 December 2026"
+export function formatLongDate(date: string): string {
+  return longDate.format(new Date(date)).replace(",", "");
+}
+
+// "6:00 PM", from a timestamp
+export function formatTime(timestamp: string): string {
+  return clock.format(new Date(timestamp));
+}
+
+// "6:00 PM", from a time of day such as "18:00"
+export function formatTimeOfDay(time: string): string {
+  return formatTime(`2026-01-01T${time.slice(0, 5)}:00+06:00`);
+}
+
+// "Fri 25 Dec, 6:00 PM"
+export function formatDateTime(timestamp: string): string {
+  return `${formatDate(getDhakaDate(timestamp))}, ${formatTime(timestamp)}`;
+}

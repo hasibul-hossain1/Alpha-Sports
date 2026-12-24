@@ -1,0 +1,22 @@
+import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { Button } from "@/components/ui/button";
+import { AccountLink } from "./AccountLink";
+
+export function SiteHeader() {
+  return (
+    <header className="relative z-20 bg-wall text-chalk">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lit">
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
+          <AccountLink />
+          <Button asChild className="bg-lit text-wall hover:bg-lit/85">
+            <Link href="/book">Book a slot</Link>
+          </Button>
+        </nav>
+      </div>
+    </header>
+  );
+}

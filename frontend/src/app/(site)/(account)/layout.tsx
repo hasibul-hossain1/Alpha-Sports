@@ -1,0 +1,34 @@
+import Image from "next/image";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function AccountLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid flex-1 lg:grid-cols-[minmax(0,34rem)_1fr]">
+      <main className="flex w-full flex-col justify-center gap-8 px-5 py-12 sm:px-12 lg:min-h-[44rem]">
+        <Suspense fallback={<FormSkeleton />}>{children}</Suspense>
+      </main>
+      <div className="relative hidden lg:block">
+        <Image
+          src="/turf.jpg"
+          alt=""
+          fill
+          loading="eager"
+          sizes="(min-width: 1024px) 60vw, 1px"
+          className="object-cover object-[18%_50%]"
+        />
+      </div>
+    </div>
+  );
+}
+
+function FormSkeleton() {
+  return (
+    <div className="flex flex-col gap-5" aria-hidden="true">
+      <Skeleton className="h-10 w-56" />
+      <Skeleton className="h-16" />
+      <Skeleton className="h-16" />
+      <Skeleton className="h-12" />
+    </div>
+  );
+}
