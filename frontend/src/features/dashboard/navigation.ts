@@ -1,10 +1,16 @@
 import {
+  BanknoteIcon,
   CalendarDaysIcon,
   CalendarOffIcon,
   CalendarPlusIcon,
+  ChartColumnIcon,
   ClockIcon,
   HouseIcon,
+  SettingsIcon,
   ShieldCheckIcon,
+  TagIcon,
+  Undo2Icon,
+  UsersIcon,
   VolleyballIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +38,9 @@ const sections: Section[] = [
     title: "Money",
     pages: [
       { title: "Payments to check", href: "/dashboard/payments/pending", icon: ShieldCheckIcon, roles: staff },
+      { title: "Payments", href: "/dashboard/payments", icon: BanknoteIcon, roles: ["Admin"] },
+      { title: "Refunds", href: "/dashboard/refunds", icon: Undo2Icon, roles: ["Admin"] },
+      { title: "Reports", href: "/dashboard/reports", icon: ChartColumnIcon, roles: ["Admin"] },
     ],
   },
   {
@@ -40,7 +49,13 @@ const sections: Section[] = [
       { title: "Slots", href: "/dashboard/slots", icon: ClockIcon, roles: staff },
       { title: "Sports", href: "/dashboard/sports", icon: VolleyballIcon, roles: staff },
       { title: "Closed times", href: "/dashboard/closed-times", icon: CalendarOffIcon, roles: staff },
+      { title: "Special prices", href: "/dashboard/prices", icon: TagIcon, roles: ["Admin"] },
+      { title: "Settings", href: "/dashboard/settings", icon: SettingsIcon, roles: ["Admin"] },
     ],
+  },
+  {
+    title: "People",
+    pages: [{ title: "Users", href: "/dashboard/users", icon: UsersIcon, roles: ["Admin"] }],
   },
 ];
 

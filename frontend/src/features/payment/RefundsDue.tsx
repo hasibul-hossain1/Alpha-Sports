@@ -1,0 +1,62 @@
+"use client";
+
+import Link from "next/link";
+import { DataTable, type Column } from "@/components/data/DataTable";
+import { ListState } from "@/components/data/ListState";
+import { PageHeader } from "@/components/PageHeader";
+import { StatusBadge } from "@/features/booking/StatusBadge";
+import { formatDateTime } from "@/lib/date";
+import { formatMoney } from "@/lib/money";
+import { useListRefundsDueQuery } from "./paymentApi";
+import { RecordRefund } from "./RecordRefund";
+import type { RefundDue } from "./types";
+
+const columns: Column<RefundDue>[] = [
+  {
+    header: "Customer",
+    cell: (booking) => (
+      <span className="flex flex-col">
+        <Link
+          href={`/dashboard/bookings/${booking.id}`}
+          className="w-fit font-medium text-primary underline underline-offset-4"
+        >
+          {booking.customerName}
+        </Link>
+        <a href={`tel:${booking.customerPhone}`} className="w-fit text-muted-foreground tabular-nums">
+          {booking.customerPhone}
+        </a>
+      </span>
+    ),
+  },
+  { header: "Game", cell: (booking) => formatDateTime(booking.startAt) },
+  { header: "Booking", cell: (booking) => <StatusBadge status={booking.status} /> },
+  { header: "Paid", isNumber: true, cell: ({ balance }) => formatMoney(balance.paid - balance.refunded) },
+  { header: "The turf keeps", isNumber: true, cell: (booking) => formatMoney(booking.cancellationFee ?? 0) },
+  {
+    header: "To return",
+    isNumber: true,
+    cell: ({ balance }) => <strong className="font-semibold">{formatMoney(balance.refundable)}</strong>,
+  },
+  { header: "Change", cell: (booking) => <RecordRefund booking={booking} /> },
+];
+
+export function RefundsDue() {
+  const query = useListRefundsDueQuery(undefined, { refetchOnFocus: true });
+  const total = query.data?.reduce((sum, { balance }) => sum + balance.refundable, 0) ?? 0;
+
+  return (
+    <>
+      <PageHeader
+        title="Refunds"
+        description={
+          total > 0
+            ? `${formatMoney(total)} to return for cancelled bookings and payments that came too late.`
+            : "Money to return for cancelled bookings and payments that came too late."
+        }
+      />
+      <ListState query={query} empty={{ title: "Nothing to return", description: "Every customer has their money." }}>
+        {(bookings) => <DataTable label="Refunds" columns={columns} rows={bookings} />}
+      </ListState>
+    </>
+  );
+}

@@ -4,6 +4,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { toApiError } from "@/store/api";
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { message, details } = toApiError(error);
   return (
     <Empty role="alert" className="border border-solid bg-card py-10">
       <EmptyHeader>
@@ -11,7 +12,10 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
           <TriangleAlertIcon />
         </EmptyMedia>
         <EmptyTitle className="text-base">This could not be loaded</EmptyTitle>
-        <EmptyDescription>{toApiError(error).message}</EmptyDescription>
+        {/* For a wrong filter, the details say what to change. */}
+        <EmptyDescription>
+          {details.length > 0 ? details.map((detail) => detail.message).join(" ") : message}
+        </EmptyDescription>
       </EmptyHeader>
       {onRetry && (
         <EmptyContent>

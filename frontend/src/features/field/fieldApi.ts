@@ -9,7 +9,11 @@ export const fieldApi = api.injectEndpoints({
       transformResponse: (data: { field: Field }) => data.field,
       providesTags: ["Field"],
     }),
+    updateField: build.mutation<unknown, Field>({
+      query: (body) => ({ url: "/field", method: "PATCH", body }),
+      invalidatesTags: ["Field"],
+    }),
   }),
 });
 
-export const { useGetFieldQuery } = fieldApi;
+export const { useGetFieldQuery, useUpdateFieldMutation } = fieldApi;

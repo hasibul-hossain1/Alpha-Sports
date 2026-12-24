@@ -18,7 +18,7 @@ export function SearchBox({ label, value, onSearch }: SearchBoxProps) {
   }, [text, value]);
 
   return (
-    <InputGroup className="sm:w-72">
+    <InputGroup className="col-span-2 sm:w-72">
       <InputGroupAddon>
         <SearchIcon />
       </InputGroupAddon>

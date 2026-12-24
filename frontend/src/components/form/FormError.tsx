@@ -13,13 +13,17 @@ export function FormError({ message }: { message?: string }) {
   );
 }
 
-// Puts the API's message above the form, and its field messages next to the fields.
+// Puts the API's message above the form, and its field messages next to the fields. A message about something that has
+// no field in this form goes above it too.
 export function showApiError<Values extends FieldValues>(form: UseFormReturn<Values>, error: unknown): void {
   const { message, details } = toApiError(error);
-  form.setError("root", { message });
+  const problems = [message];
   for (const detail of details) {
     if (detail.field in form.getValues()) {
       form.setError(detail.field as Path<Values>, { message: detail.message });
+    } else {
+      problems.push(detail.message);
     }
   }
+  form.setError("root", { message: problems.join(" ") });
 }

@@ -80,7 +80,7 @@ function Games({ bookings }: { bookings: ListedBooking[] }) {
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl">Latest bookings</h2>
-          <Button asChild variant="link" className="px-0">
+          <Button asChild variant="link" className="px-0 md:px-0">
             <Link href="/dashboard/bookings">See all</Link>
           </Button>
         </div>

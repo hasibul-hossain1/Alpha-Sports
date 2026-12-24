@@ -5,14 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/features/booking/StatusBadge";
 import { formatDateTime } from "@/lib/date";
 import { formatMoney } from "@/lib/money";
+import { describeMethod, typeNames } from "./describe";
 import { useGetBookingPaymentsQuery } from "./paymentApi";
-import type { Payment } from "./types";
-
-export function describeMethod({ method, paymentProvider }: Pick<Payment, "method" | "paymentProvider">): string {
-  return method === "Cash" ? "Cash" : (paymentProvider ?? "Online");
-}
-
-const typeNames = { Advance: "Advance", Due: "Remaining payment", Refund: "Refund" };
 
 export function PaymentHistory({ bookingId }: { bookingId: string }) {
   const { data, error, refetch } = useGetBookingPaymentsQuery(bookingId);

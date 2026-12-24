@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Panel } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
+import { useUser } from "@/features/auth/UserContext";
 import { RecordCash } from "@/features/payment/RecordCash";
+import { RecordRefund } from "@/features/payment/RecordRefund";
 import { formatMoney } from "@/lib/money";
 import { useNow } from "@/lib/useNow";
 import { useCompleteBookingMutation, useConfirmBookingMutation } from "./bookingApi";
@@ -14,12 +16,27 @@ import type { BookingDetails } from "./types";
 
 // What staff can do with a booking in its current state.
 export function StaffActions({ booking }: { booking: BookingDetails }) {
+  const user = useUser();
   const now = useNow(30_000);
   const [confirmBooking] = useConfirmBookingMutation();
   const [completeBooking] = useCompleteBookingMutation();
   const { status, balance } = booking;
   const isOpen = status === "Pending" || status === "Confirmed";
   const isBeingChecked = status === "Pending" && booking.expiresAt === null;
+
+  if (balance.refundable > 0) {
+    return (
+      <Panel title={`${formatMoney(balance.refundable)} to return`}>
+        {user.role === "Admin" ? (
+          <div>
+            <RecordRefund booking={booking} />
+          </div>
+        ) : (
+          <p className="text-sm">An admin returns the money to the customer.</p>
+        )}
+      </Panel>
+    );
+  }
   if (!isOpen && balance.dueLeft === 0) return null;
 
   return (
