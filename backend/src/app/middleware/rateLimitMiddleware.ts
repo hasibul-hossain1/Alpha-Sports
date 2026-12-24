@@ -17,3 +17,4 @@ function limitRequests(limit: number): RequestHandler {
 
 export const credentialRateLimit: RequestHandler = limitRequests(20);
 export const emailRateLimit: RequestHandler = limitRequests(5);
+export const gatewayRateLimit: RequestHandler = limitRequests(100);

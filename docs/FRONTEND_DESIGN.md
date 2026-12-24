@@ -17,7 +17,7 @@ Players need to see free times and book without phoning. Staff and admins need o
 | Components | shadcn/ui, lucide icons, Recharts through shadcn's chart | Chosen by the owner. |
 | Animation | GSAP and Lenis on the public pages only | Dashboards stay fast and predictable. |
 | Sign-in token | `httpOnly` cookie set by Next.js. The browser calls `/api/v1/*` on the website, and Next.js forwards the call to Express with the bearer token. | Page scripts cannot read the token, and a reload keeps the user signed in. |
-| Online payment | SSLCommerz sandbox. bKash send money stays as the second option. | The brief requires a gateway. SSLCommerz works in Bangladesh. |
+| Payment | SSLCommerz online, and cash recorded by staff | Chosen by the owner. The brief requires a gateway, and SSLCommerz also takes bKash and Nagad. |
 
 **Options not taken.** Keeping the token in `localStorage` needs less code, but any script on the page could read it. Fetching on the server with Server Actions would avoid Redux, which the owner asked for.
 
@@ -65,4 +65,4 @@ Big Shoulders Stencil is for the headline and page numerals only. Archivo is for
 2. The same transaction is saved once, even when the return page and the IPN both arrive.
 3. Starting a payment keeps the slot for another 10 minutes, up to 30 minutes after the booking was made.
 4. If the money arrives after the hold ended, the booking is confirmed when the time is still free. Otherwise it stays expired and shows up under refunds.
-5. SSLCommerz can mark a payment as risky. Staff check those by hand, like a bKash payment.
+5. SSLCommerz can mark a payment as risky. Staff check those by hand before the booking is confirmed.

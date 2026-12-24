@@ -70,8 +70,8 @@ type PaymentPage = { payments: ListedPayment[]; page: number; pageSize: number; 
 
 ```ts
 startGatewayPayment(input: { bookingId: string; amount: number }, user: AuthUser): Promise<{ url: string }>
-recordGatewayPayment(validationId: string): Promise<{ bookingId: string; result: "paid" | "review" }>
-getHoldExpiry(createdAt: Date, now: Date): Date   // now + 10 min, at most createdAt + 30 min
+recordGatewayPayment(validationId: string): Promise<Payment>
+getPaymentHold(booking: { createdAt: Date; expiresAt: Date }, now: Date): Date   // now + 10 min, at most createdAt + 30 min, never earlier than expiresAt
 ```
 
 - [ ] Unit tests: an invalid status, a wrong currency, and a missing booking reference are rejected. A risky payment asks for review. The hold is capped.
@@ -98,7 +98,7 @@ getHoldExpiry(createdAt: Date, now: Date): Date   // now + 10 min, at most creat
 ### Task 6: dashboard layout, my bookings, payment
 
 - [ ] `features/navigation.ts` lists the menu with roles. The sidebar collapses to icons, and becomes a drawer below 768 px.
-- [ ] Booking details: status, hold countdown, SSLCommerz, bKash send money, payment history, cancel up to 24 hours before.
+- [ ] Booking details: status, hold countdown, SSLCommerz, payment history, cancel up to 24 hours before.
 
 ## Phase 3: staff and admin
 
@@ -106,7 +106,7 @@ getHoldExpiry(createdAt: Date, now: Date): Date   // now + 10 min, at most creat
 
 - [ ] Today: sessions, taka to collect, payments to check, and the day's schedule.
 - [ ] All bookings: search, status, dates, sort, and pages in the URL. New booking for a phone customer on any date.
-- [ ] Confirm, complete, cancel, record a payment, verify, and reject.
+- [ ] Confirm, complete, cancel, record cash, and verify or reject a risky payment.
 
 ### Task 8: setup
 

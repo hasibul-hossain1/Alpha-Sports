@@ -1,26 +1,37 @@
-import { and } from "@prisma/orm-postgres/orm-client";
+import { and, or } from "@prisma/orm-postgres/orm-client";
 import { StatusCodes } from "http-status-codes";
 import type { Models } from "../../../prisma/contract.d.js";
 import { db } from "../../../prisma/db.js";
 import { BookingStatus, PaymentMethod, PaymentStatus, PaymentType } from "../../../prisma/enums.js";
 import { AppError } from "../../errors/AppError.js";
+import { getDateRange } from "../../utils/businessTime.js";
 import { hasSqlState } from "../../utils/hasSqlState.js";
+import { getLikePattern } from "../../utils/listQuery.js";
 import type { PlainRow } from "../../utils/plainRow.js";
 import type { AuthUser } from "../auth/auth.service.js";
 import {
   bookingFields,
-  getPendingExpiry,
   isStaff,
+  reopenExpiredBooking,
   withCurrentStatus,
   type Booking,
+  type Transaction,
 } from "../booking/booking.service.js";
-import { advanceAmount, getBalance, type Balance } from "./paymentRules.js";
+import { getPaymentHold, getPendingExpiry } from "../booking/bookingRules.js";
+import { getField } from "../slot/slot.service.js";
 import {
-  sendMoneyProvider,
-  type RecordPaymentInput,
-  type RefundPaymentInput,
-  type SubmitPaymentInput,
-  type VerifyPaymentInput,
+  createGatewaySession,
+  gatewayProvider,
+  isGatewayAvailable,
+  validateGatewayPayment,
+} from "./gateway.js";
+import { advanceAmount, getBalance, type Balance } from "./paymentRules.js";
+import type {
+  GatewayReturn,
+  ListPaymentsInput,
+  RecordCashInput,
+  RefundPaymentInput,
+  StartGatewayPaymentInput,
 } from "./payment.validation.js";
 
 const paymentFields = [
@@ -38,21 +49,16 @@ const paymentFields = [
 type Payment = PlainRow<Pick<Models.public_Payment, (typeof paymentFields)[number]>>;
 type NewPayment = Omit<Payment, "id" | "createdAt">;
 type PaymentResult = { payment: Payment; bookingStatus: BookingStatus; balance: Balance };
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type ListedPayment = Payment & {
+  booking: Pick<Booking, "id" | "customerName" | "customerPhone" | "startAt" | "status"> | null;
+  receivedBy: { name: string } | null;
+};
+type PaymentPage = { payments: ListedPayment[]; page: number; pageSize: number; total: number };
+// "unconfirmed" means that SSLCommerz has not said yet whether the money arrived.
+type GatewayOutcome = "paid" | "review" | "unconfirmed" | "failed" | "cancelled";
 
-function getAccountNumber(): string | undefined {
-  return process.env.BKASH_NUMBER?.trim() || undefined;
-}
-
-export function getPaymentInfo(): {
-  advanceAmount: number;
-  accounts: { provider: string; number: string }[];
-} {
-  const number = getAccountNumber();
-  return {
-    advanceAmount,
-    accounts: number ? [{ provider: sendMoneyProvider, number }] : [],
-  };
+export function getPaymentInfo(): { advanceAmount: number; acceptsOnlinePayment: boolean } {
+  return { advanceAmount, acceptsOnlinePayment: isGatewayAvailable() };
 }
 
 function bookingNotFound() {
@@ -87,16 +93,11 @@ function assertCanPay(booking: Booking, amount: number, dueLeft: number): void {
 }
 
 function getIncomingType(booking: Booking): PaymentType {
-  return booking.status === BookingStatus.Pending ? PaymentType.Advance : PaymentType.Due;
+  const isReserved = booking.status === BookingStatus.Confirmed || booking.status === BookingStatus.Completed;
+  return isReserved ? PaymentType.Due : PaymentType.Advance;
 }
 
 async function insertPayment(tx: Transaction, payment: NewPayment): Promise<Payment> {
-  if (payment.transactionId !== null) {
-    // A rejected entry must not stop the real sender from using the ID.
-    await tx.orm.public.Payment
-      .where({ transactionId: payment.transactionId, status: PaymentStatus.Failed })
-      .updateAll({ transactionId: null });
-  }
   return tx.orm.public.Payment.select(...paymentFields).create(payment);
 }
 
@@ -105,7 +106,7 @@ async function runPaymentTransaction<Result>(work: (tx: Transaction) => Promise<
     return await db.transaction(work);
   } catch (error) {
     if (hasSqlState(error, "23505")) {
-      throw new AppError(StatusCodes.CONFLICT, "TRANSACTION_ID_USED", "This transaction ID has already been used.");
+      throw new AppError(StatusCodes.CONFLICT, "TRANSACTION_ID_USED", "This transaction has already been saved.");
     }
     throw error;
   }
@@ -134,14 +135,11 @@ function toResult(payment: Payment, booking: Booking, payments: Payment[]): Paym
   return { payment, bookingStatus: booking.status, balance: getBalance(booking, payments) };
 }
 
-export async function submitPayment(input: SubmitPaymentInput, userId: string): Promise<PaymentResult> {
-  if (!getAccountNumber()) {
-    throw new AppError(StatusCodes.BAD_REQUEST, "PROVIDER_UNAVAILABLE", `${input.paymentProvider} is not available.`);
-  }
-
-  return runPaymentTransaction(async (tx) => {
+// Opens an SSLCommerz page. Nothing is saved as paid until SSLCommerz reports that the money arrived.
+export async function startGatewayPayment(input: StartGatewayPaymentInput, user: AuthUser): Promise<{ url: string }> {
+  await db.transaction(async (tx) => {
     const { booking, payments } = await lockBooking(tx, input.bookingId);
-    if (booking.userId !== userId) {
+    if (booking.userId !== user.id) {
       throw bookingNotFound();
     }
     const balance = getBalance(booking, payments);
@@ -154,35 +152,83 @@ export async function submitPayment(input: SubmitPaymentInput, userId: string): 
       throw new AppError(StatusCodes.BAD_REQUEST, "ADVANCE_TOO_LOW", `Pay at least ${advanceLeft} taka to book.`);
     }
 
+    if (booking.expiresAt !== null) {
+      const { createdAt, expiresAt } = booking;
+      await tx.orm.public.Booking
+        .where({ id: booking.id })
+        .updateFirst({ expiresAt: getPaymentHold({ createdAt, expiresAt }, new Date()) });
+    }
+  });
+
+  const url = await createGatewaySession({
+    ...input,
+    customer: { name: user.name, email: user.email, phone: user.mobileNumber },
+  });
+  return { url };
+}
+
+// The customer's browser and SSLCommerz's own notice can both report the same payment.
+export async function recordGatewayPayment(validationId: string): Promise<Payment> {
+  const { bookingId, transactionId, amount, isRisky } = await validateGatewayPayment(validationId);
+  const { id: fieldId } = await getField();
+
+  return runPaymentTransaction(async (tx) => {
+    // Late money may take the time back for an expired booking, so the field is locked first, as for a new booking.
+    await tx.orm.public.Field.where({ id: fieldId }).select("id").forNoKeyUpdate().first();
+    const locked = await lockBooking(tx, bookingId);
+    const known = locked.payments.find((payment) => payment.transactionId === transactionId);
+    if (known) {
+      return known;
+    }
+
+    const booking = await reopenExpiredBooking(tx, locked.booking);
     const payment = await insertPayment(tx, {
-      bookingId: booking.id,
+      bookingId,
       receivedById: null,
-      amount: input.amount,
+      amount,
       method: PaymentMethod.OnlinePayment,
-      paymentProvider: input.paymentProvider,
+      paymentProvider: gatewayProvider,
       type: getIncomingType(booking),
-      transactionId: input.transactionId,
-      status: PaymentStatus.Pending,
+      transactionId,
+      status: isRisky ? PaymentStatus.Pending : PaymentStatus.Paid,
     });
-    const allPayments = [...payments, payment];
-    return toResult(payment, await settleBooking(tx, booking, allPayments), allPayments);
+    await settleBooking(tx, booking, [...locked.payments, payment]);
+    return payment;
   });
 }
 
-export async function recordPayment(input: RecordPaymentInput, receivedById: string): Promise<PaymentResult> {
-  return runPaymentTransaction(async (tx) => {
+// Decides what a customer reads when they come back from SSLCommerz.
+export async function finishGatewayPayment(result: GatewayReturn, validationId?: string): Promise<GatewayOutcome> {
+  if (result !== "success") {
+    return result;
+  }
+  if (!validationId) {
+    return "unconfirmed";
+  }
+  try {
+    const { status } = await recordGatewayPayment(validationId);
+    if (status === PaymentStatus.Failed) return "failed";
+    return status === PaymentStatus.Paid ? "paid" : "review";
+  } catch (error) {
+    // The customer may have paid, so this must not read as a failed payment.
+    console.error("A gateway payment was not saved:", error instanceof AppError ? error.code : "UnknownError");
+    return "unconfirmed";
+  }
+}
+
+export async function recordCash(input: RecordCashInput, receivedById: string): Promise<PaymentResult> {
+  return db.transaction(async (tx) => {
     const { booking, payments } = await lockBooking(tx, input.bookingId);
     assertCanPay(booking, input.amount, getBalance(booking, payments).dueLeft);
 
-    const isCash = input.method === PaymentMethod.Cash;
     const payment = await insertPayment(tx, {
       bookingId: booking.id,
       receivedById,
       amount: input.amount,
-      method: input.method,
-      paymentProvider: isCash ? null : input.paymentProvider,
+      method: PaymentMethod.Cash,
+      paymentProvider: null,
       type: getIncomingType(booking),
-      transactionId: isCash ? null : input.transactionId,
+      transactionId: null,
       status: PaymentStatus.Paid,
     });
     const allPayments = [...payments, payment];
@@ -190,10 +236,8 @@ export async function recordPayment(input: RecordPaymentInput, receivedById: str
   });
 }
 
-async function reviewPayment(
-  id: string,
-  changes: { status: PaymentStatus; receivedById: string; amount?: number },
-): Promise<PaymentResult> {
+// SSLCommerz asks the business to check a payment that it marks as risky.
+async function reviewPayment(id: string, status: PaymentStatus, receivedById: string): Promise<PaymentResult> {
   return db.transaction(async (tx) => {
     const found = await tx.orm.public.Payment.where({ id }).select("bookingId").first();
     if (!found) {
@@ -203,7 +247,7 @@ async function reviewPayment(
     const payment = await tx.orm.public.Payment
       .where({ id, status: PaymentStatus.Pending })
       .select(...paymentFields)
-      .updateFirst(changes);
+      .updateFirst({ status, receivedById });
     if (!payment) {
       throw paymentAlreadyReviewed();
     }
@@ -212,22 +256,15 @@ async function reviewPayment(
   });
 }
 
-export async function verifyPayment(
-  id: string,
-  input: VerifyPaymentInput,
-  receivedById: string,
-): Promise<PaymentResult> {
-  return reviewPayment(id, {
-    status: PaymentStatus.Paid,
-    receivedById,
-    ...(input.amount === undefined ? {} : { amount: input.amount }),
-  });
+export async function verifyPayment(id: string, reviewedById: string): Promise<PaymentResult> {
+  return reviewPayment(id, PaymentStatus.Paid, reviewedById);
 }
 
 export async function rejectPayment(id: string, reviewedById: string): Promise<PaymentResult> {
-  return reviewPayment(id, { status: PaymentStatus.Failed, receivedById: reviewedById });
+  return reviewPayment(id, PaymentStatus.Failed, reviewedById);
 }
 
+// An online refund is made in the SSLCommerz merchant panel. This saves its reference.
 export async function refundPayment(input: RefundPaymentInput, refundedById: string): Promise<PaymentResult> {
   return runPaymentTransaction(async (tx) => {
     const { booking, payments } = await lockBooking(tx, input.bookingId);
@@ -243,7 +280,7 @@ export async function refundPayment(input: RefundPaymentInput, refundedById: str
       receivedById: refundedById,
       amount,
       method: input.method,
-      paymentProvider: isCash ? null : input.paymentProvider,
+      paymentProvider: isCash ? null : gatewayProvider,
       type: PaymentType.Refund,
       transactionId: isCash ? null : input.transactionId,
       status: PaymentStatus.Paid,
@@ -266,6 +303,44 @@ export async function getBookingPayments(
     .orderBy((payment) => payment.createdAt.asc())
     .all();
   return { balance: getBalance(withCurrentStatus(booking), payments), payments };
+}
+
+export async function listPayments(input: ListPaymentsInput): Promise<PaymentPage> {
+  const { search, status, type, method, sort, page, pageSize } = input;
+  const { startAt, endAt } = getDateRange(input, (await getField()).openTime);
+
+  let payments = db.orm.public.Payment.where((payment) => payment.id.isNotNull());
+  if (status) payments = payments.where({ status });
+  if (type) payments = payments.where({ type });
+  if (method) payments = payments.where({ method });
+  if (startAt) payments = payments.where((payment) => payment.createdAt.gte(startAt));
+  if (endAt) payments = payments.where((payment) => payment.createdAt.lt(endAt));
+  if (search) {
+    const pattern = getLikePattern(search);
+    payments = payments.where((payment) => or(
+      payment.transactionId.ilike(pattern),
+      payment.booking.some((booking) => or(
+        booking.customerName.ilike(pattern),
+        booking.customerPhone.ilike(pattern),
+      )),
+    ));
+  }
+
+  const [rows, { total }] = await Promise.all([
+    payments
+      .select(...paymentFields)
+      .include("booking", (booking) => booking.select("id", "customerName", "customerPhone", "startAt", "status"))
+      .include("receivedBy", (user) => user.select("name"))
+      .orderBy([
+        (payment) => (sort.descending ? payment[sort.field].desc() : payment[sort.field].asc()),
+        (payment) => payment.id.asc(),
+      ])
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+      .all(),
+    payments.aggregate((aggregate) => ({ total: aggregate.count() })),
+  ]);
+  return { payments: rows, page, pageSize, total };
 }
 
 export async function listPendingPayments(): Promise<(Payment & { booking: Booking | null })[]> {

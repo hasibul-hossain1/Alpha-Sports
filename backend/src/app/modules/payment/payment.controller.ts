@@ -1,16 +1,20 @@
 import { StatusCodes } from "http-status-codes";
 import type { RequestHandler } from "express";
+import { AppError } from "../../errors/AppError.js";
 import type { AuthHandler, AuthLocals } from "../../middleware/authMiddleware.js";
 import { catchAsync } from "../../utils/catchAsync.js";
+import { getFrontendUrl } from "../../utils/getFrontendUrl.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import * as paymentService from "./payment.service.js";
 import {
   bookingPaymentsParamsSchema,
+  gatewayCallbackSchema,
+  gatewayReturnParamsSchema,
+  listPaymentsSchema,
   paymentParamsSchema,
-  recordPaymentSchema,
+  recordCashSchema,
   refundPaymentSchema,
-  submitPaymentSchema,
-  verifyPaymentSchema,
+  startGatewayPaymentSchema,
 } from "./payment.validation.js";
 
 export const getPaymentInfo: RequestHandler = (_req, res) => {
@@ -33,14 +37,54 @@ export const getBookingPayments: AuthHandler = catchAsync<AuthLocals>(async (req
   });
 });
 
-export const submitPayment: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
-  const input = submitPaymentSchema.parse(req.body);
-  const result = await paymentService.submitPayment(input, res.locals.authUser.id);
+export const listPayments: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const input = listPaymentsSchema.parse(req.query);
+  const result = await paymentService.listPayments(input);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Payments retrieved.",
+    data: result,
+  });
+});
+
+export const startGatewayPayment: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const input = startGatewayPaymentSchema.parse(req.body);
+  const result = await paymentService.startGatewayPayment(input, res.locals.authUser);
   sendResponse(res, {
     statusCode: StatusCodes.CREATED,
     success: true,
-    message: "Payment submitted for checking.",
+    message: "Payment started.",
     data: result,
+  });
+});
+
+// SSLCommerz sends the customer's browser here. Every result ends on the booking's page on the website.
+export const returnFromGateway: RequestHandler = catchAsync(async (req, res) => {
+  const { result } = gatewayReturnParamsSchema.parse(req.params);
+  const { val_id, value_a } = gatewayCallbackSchema.parse(req.body ?? {});
+  const frontendUrl = getFrontendUrl();
+  if (!frontendUrl) {
+    throw new AppError(StatusCodes.INTERNAL_SERVER_ERROR, "WEBSITE_NOT_SET", "The website address is not set.");
+  }
+
+  const outcome = await paymentService.finishGatewayPayment(result, val_id);
+  const page = new URL(value_a ? `/dashboard/bookings/${value_a}` : "/dashboard/bookings", frontendUrl);
+  page.searchParams.set("payment", outcome);
+  res.redirect(StatusCodes.SEE_OTHER, page.href);
+});
+
+export const receiveGatewayNotice: RequestHandler = catchAsync(async (req, res) => {
+  const { val_id } = gatewayCallbackSchema.parse(req.body ?? {});
+  // A notice about a failed payment has no validation ID.
+  if (val_id) {
+    await paymentService.recordGatewayPayment(val_id);
+  }
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Notice received.",
+    data: null,
   });
 });
 
@@ -54,9 +98,9 @@ export const listPendingPayments: AuthHandler = catchAsync<AuthLocals>(async (_r
   });
 });
 
-export const recordPayment: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
-  const input = recordPaymentSchema.parse(req.body);
-  const result = await paymentService.recordPayment(input, res.locals.authUser.id);
+export const recordCash: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
+  const input = recordCashSchema.parse(req.body);
+  const result = await paymentService.recordCash(input, res.locals.authUser.id);
   sendResponse(res, {
     statusCode: StatusCodes.CREATED,
     success: true,
@@ -67,8 +111,7 @@ export const recordPayment: AuthHandler = catchAsync<AuthLocals>(async (req, res
 
 export const verifyPayment: AuthHandler = catchAsync<AuthLocals>(async (req, res) => {
   const { paymentId } = paymentParamsSchema.parse(req.params);
-  const input = verifyPaymentSchema.parse(req.body ?? {});
-  const result = await paymentService.verifyPayment(paymentId, input, res.locals.authUser.id);
+  const result = await paymentService.verifyPayment(paymentId, res.locals.authUser.id);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,

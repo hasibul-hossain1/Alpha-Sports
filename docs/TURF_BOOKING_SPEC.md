@@ -270,7 +270,7 @@ model Payment {
   receivedById    String?       @db.Uuid
   amount          Int
   method          PaymentMethod
-  paymentProvider String?       @db.VarChar(255) // bKash. Null for cash
+  paymentProvider String?       @db.VarChar(255) // SSLCommerz. Null for cash
   type            PaymentType
   transactionId   String?       @unique @db.VarChar(255)
   status          PaymentStatus @default(Pending)
@@ -425,13 +425,16 @@ Reject all other transitions. Run a job every minute to expire old `Pending` boo
 - A booking can have several payments, for example a 500 advance online and 1000 due in cash.
 - `amount` is always positive. `type` gives the direction.
 - `Due left = totalAmount - sum(Paid Advance and Due) + sum(Paid Refund)`
-- Cash: `method = Cash`, `paymentProvider` null, `receivedById` required.
-- **Online (Decided):** customers use bKash send money and submit the transaction ID. There is no payment gateway. The payment stays `Pending` until staff check that the money arrived, then verify or reject it. Staff can correct the amount when verifying.
-- A transaction ID can be used once. A rejected entry releases its ID.
-- **Advance (Decided):** 500 taka, or the full price when it is lower. Verified payments that reach the advance confirm the booking.
-- While a payment waits for checking, `expiresAt` is null, so the booking keeps its slot. If staff reject the payment or it is below the advance, the customer gets another 10 minutes.
+- **Methods (Decided):** SSLCommerz for online payments, and cash. Customers can pay with bKash, Nagad, or a card on the SSLCommerz page.
+- Cash: `method = Cash`, `paymentProvider` null, `receivedById` required. Staff record it.
+- Online: `method = OnlinePayment`, `paymentProvider = SSLCommerz`. The server asks SSLCommerz to validate every payment, and saves the amount that SSLCommerz reports. A result in the customer's browser is never trusted.
+- A transaction is saved once, even when the customer's browser and the SSLCommerz notice (IPN) both report it.
+- **Advance (Decided):** 500 taka, or the full price when it is lower. Payments that reach the advance confirm the booking.
+- Starting an online payment holds the slot for another 10 minutes, at most 30 minutes after the booking was made.
+- If the money arrives after the hold ended, the booking gets its time back when it is still free. Otherwise the booking stays `Expired` and the money is refundable.
+- SSLCommerz can mark a payment as risky. That payment stays `Pending`, and `expiresAt` is null so the booking keeps its slot, until staff verify or reject it. After a rejection the customer gets another 10 minutes.
 - **Cancellation (Decided):** `Booking.cancellationFee` is what the business keeps. It is 0 when the turf cancels and half the advance when the customer cancels in time. Default: it is the whole advance when staff cancel for a customer less than 24 hours before the start.
-- `Refundable = sum(Paid Advance and Due) - sum(Paid Refund) - cancellationFee` for a cancelled or expired booking. Only an Admin records refunds.
+- `Refundable = sum(Paid Advance and Due) - sum(Paid Refund) - cancellationFee` for a cancelled or expired booking. Only an Admin records refunds. An online refund is made in the SSLCommerz merchant panel first, and its reference is saved here.
 
 ---
 
@@ -455,7 +458,7 @@ Ask the owner before building the affected part.
 1. **Do prices differ by sport?** If yes, add a nullable `sportId` to `PricingRule` (null = all sports).
 2. Decided: the advance is 500 taka. See section 9.
 3. Decided: refund rules are in section 9.
-4. Decided: bKash send money, checked by staff. See section 9.
+4. Decided: SSLCommerz for online payments, and cash. See section 9.
 5. Decided: customers can book up to 7 days ahead. See section 8.
 6. What are the real opening hours, slots and prices? The figures in this file are examples.
 7. Which backend and frontend frameworks? Only Prisma and PostgreSQL are settled.
