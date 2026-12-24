@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { BookingRules } from "@/features/booking/BookingRules";
 import { BookingSteps } from "@/features/home/BookingSteps";
+import { DayScene, DaySceneSkeleton } from "@/features/home/day/DayScene";
 import { FieldScene } from "@/features/home/field/FieldScene";
 import { FreeTimes, FreeTimesSkeleton } from "@/features/home/FreeTimes";
 import { Hero } from "@/features/home/Hero";
@@ -34,6 +35,9 @@ export default function HomePage() {
       </div>
       <FieldScene />
       <PenaltyGame />
+      <Suspense fallback={<DaySceneSkeleton />}>
+        <DayScene />
+      </Suspense>
       <BookingSteps />
       <Wall />
       <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[1fr_2fr] lg:gap-16">

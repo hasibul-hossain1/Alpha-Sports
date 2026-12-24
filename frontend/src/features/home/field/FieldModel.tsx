@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Football } from "../Football";
+import { spread } from "../spread";
 import { Player } from "./Player";
 
 // A model of the turf, made of flat elements that CSS lays down or stands up in 3D. No 3D library is involved.
@@ -28,8 +29,6 @@ const lineUp = [
 ] as const;
 
 // Paper that flies up when red scores: where each piece ends, seen from the goal, and its colour.
-// Multiples of an irrational number spread evenly and look random, and they are the same on the server and in the browser.
-const spread = (index: number, by: number) => (index * by) % 1;
 const confetti = Array.from({ length: 48 }, (_, index) => ({
   x: spread(index, Math.SQRT2) * 420 - 330,
   y: spread(index, Math.E) * 460 - 230,

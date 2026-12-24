@@ -44,6 +44,12 @@ export function formatTime(timestamp: string): string {
   return clock.format(new Date(timestamp));
 }
 
+// The hour of the day at the turf, from a timestamp: 17.5 for 5:30 PM.
+export function getHour(timestamp: string): number {
+  const [hours, minutes] = clock24.format(new Date(timestamp)).split(":").map(Number);
+  return hours + minutes / 60;
+}
+
 // "6:00 PM", from a time of day such as "18:00". 12:00 AM is easy to misread, so it is "midnight".
 export function formatTimeOfDay(time: string): string {
   if (time.startsWith("00:00")) return "midnight";

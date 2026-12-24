@@ -1,11 +1,19 @@
 const kits = { red: "var(--spray-red)", blue: "var(--spray-blue)" };
 
-// A small player seen from the front. Flipping the legs over makes the next step of a run.
 export function Player({ team }: { team: keyof typeof kits }) {
+  return (
+    <svg viewBox="0 0 60 100" className="size-full overflow-visible">
+      <PlayerShape team={team} />
+    </svg>
+  );
+}
+
+// A small player seen from the front, 60 wide and 100 high. Flipping the legs over makes the next step of a run.
+export function PlayerShape({ team }: { team: keyof typeof kits }) {
   const kit = kits[team];
   const skin = "#b98563";
   return (
-    <svg viewBox="0 0 60 100" className="size-full overflow-visible" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <g data-legs>
         <path d="M25 58 23 74" stroke={skin} strokeWidth="7" />
         <path d="M23 74 23 90" stroke={kit} strokeWidth="7" />
@@ -20,6 +28,6 @@ export function Player({ team }: { team: keyof typeof kits }) {
       <path d="M22 26q8-4 16 0l7 8-5 5-3-3 1 14H22l1-14-3 3-5-5z" fill={kit} stroke={kit} strokeWidth="2" />
       <circle cx="30" cy="13" r="8.5" fill={skin} />
       <path d="M21.5 13a8.5 8.5 0 0 1 17 0q-3-5-8.5-5t-8.5 5z" fill="var(--wall)" stroke="var(--wall)" strokeWidth="1.5" />
-    </svg>
+    </g>
   );
 }
