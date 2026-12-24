@@ -3,12 +3,13 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { prefersLessMotion } from "@/lib/motion";
 
 // Eases the mouse wheel on the public pages. The browser still does the scrolling, so keys, links, and screen readers
 // work as usual. Visitors who prefer less motion keep the normal wheel.
 export function SmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersLessMotion()) return;
 
     const lenis = new Lenis({ stopInertiaOnNavigate: true });
     const update = (seconds: number) => lenis.raf(seconds * 1000);

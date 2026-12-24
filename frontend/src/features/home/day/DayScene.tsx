@@ -10,6 +10,7 @@ import { useNextFreeDay } from "@/features/booking/useNextFreeDay";
 import { formatLongDate, formatTime, getHour } from "@/lib/date";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { formatMoney } from "@/lib/money";
+import { prefersLessMotion } from "@/lib/motion";
 import { useNow } from "@/lib/useNow";
 import { cn } from "@/lib/utils";
 import { Football } from "../Football";
@@ -46,10 +47,9 @@ function Day({ date, dayName, slots }: { date: string; dayName: string; slots: A
   useGSAP(
     () => {
       const view = { hour: shownHour.current ?? hourOfDay };
-      const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       gsap.to(view, {
         hour: hourOfDay,
-        duration: isCalm || view.hour === hourOfDay ? 0 : 0.9,
+        duration: prefersLessMotion() || view.hour === hourOfDay ? 0 : 0.9,
         ease: "power2.out",
         onUpdate: () => {
           shownHour.current = view.hour;

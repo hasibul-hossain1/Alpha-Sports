@@ -114,7 +114,7 @@ export function Hall({ isPlaying }: { isPlaying: boolean }) {
       {isPlaying &&
         game.map(({ x, y, size, team }) => (
           <g key={x} transform={`translate(${x} ${y})`}>
-            <g className="jog" style={{ animationDelay: `${-x / 200}s` }}>
+            <g className="jog running" style={{ animationDelay: `${-x / 200}s` }}>
               <g transform={`scale(${size})`}>
                 <PlayerShape team={team} />
               </g>

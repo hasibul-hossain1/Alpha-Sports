@@ -14,27 +14,27 @@
   transform: rotateZ(calc(-1 * (var(--turn) + var(--spin)))) rotateX(-90deg);
 }
 
-/* A small player who jogs a few times across the field and back, and then stands still. */
-.jog {
-  animation: jog 1.1s ease-in-out 6 alternate;
-}
-.jog [data-legs] {
+/* A small player who runs, for a few seconds at most. With "jog" the player also goes across the field and back. */
+.running [data-legs] {
   transform-origin: 30px 60px;
   animation: stride 0.22s steps(1) 30 alternate;
 }
-@keyframes jog {
-  to {
-    transform: translateX(70px);
-  }
+.jog {
+  animation: jog 1.1s ease-in-out 6 alternate;
 }
 @keyframes stride {
   50% {
     transform: scaleX(-1);
   }
 }
+@keyframes jog {
+  to {
+    transform: translateX(70px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .jog,
-  .jog [data-legs] {
+  .running [data-legs] {
     animation: none;
   }
 }

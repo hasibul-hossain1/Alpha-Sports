@@ -1,4 +1,5 @@
 import { gsap } from "@/lib/gsap";
+import { prefersLessMotion } from "@/lib/motion";
 import { type Dive, planDive, waitingPose } from "./Keeper";
 import { weave } from "./net";
 import { ballSpot, type Point, type Result } from "./rules";
@@ -93,7 +94,7 @@ export function playShot(game: HTMLElement, { ball, hands, result, onArrive, onR
   }
 
   // Visitors who prefer less motion see the result at once.
-  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isCalm = prefersLessMotion();
   if (isCalm) shot.progress(1);
 
   gsap
