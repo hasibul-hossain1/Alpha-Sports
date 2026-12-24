@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
+import { CallTurf } from "@/components/CallTurf";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
@@ -17,7 +18,7 @@ export function CancelMyBooking({ booking }: { booking: BookingDetails }) {
   if (!isInCustomerTime(booking, now)) {
     return (
       <p className="text-sm text-muted-foreground">
-        This game starts in less than 24 hours, so it cannot be cancelled here. Call the turf for help.
+        This game starts in less than 24 hours, so it cannot be cancelled here. <CallTurf /> for help.
       </p>
     );
   }
@@ -28,6 +29,7 @@ export function CancelMyBooking({ booking }: { booking: BookingDetails }) {
 export function CancelForCustomer({ booking }: { booking: BookingDetails }) {
   const now = useNow(30_000);
   const [askedByCustomer, setAskedByCustomer] = useState(true);
+  const name = useId();
   const reasons = [
     { label: "The customer asked for it", isByCustomer: true },
     { label: "The turf cannot offer this time", isByCustomer: false },
@@ -46,7 +48,7 @@ export function CancelForCustomer({ booking }: { booking: BookingDetails }) {
           <label key={label} className="flex items-center gap-2.5 py-1">
             <input
               type="radio"
-              name="reason"
+              name={name}
               checked={askedByCustomer === isByCustomer}
               onChange={() => setAskedByCustomer(isByCustomer)}
               className="size-4 accent-turf"

@@ -163,7 +163,9 @@ Deploy the two folders as separate projects. Keep the backend in the same region
 | Project | Build and start | Variables that change |
 | --- | --- | --- |
 | `backend` | `pnpm build`, then `pnpm start` | `NODE_ENV=production`, `FRONTEND_URL`, `BACKEND_URL`, and `TRUST_PROXY_HOPS=2` when the host also has a proxy |
-| `frontend` | `pnpm build`, then `pnpm start`, or Vercel | `API_URL` with the address of the backend, and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` |
+| `frontend` | `pnpm build`, then `pnpm start`, or Vercel | `API_URL` with the address of the backend, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_TURF_ADDRESS`, and `NEXT_PUBLIC_TURF_PHONE` |
+
+The build puts the `NEXT_PUBLIC_` values into the pages, so set them first and build again after a change. The website hides the Google button, the address, and the phone number while they are blank.
 
 ## Further reading
 

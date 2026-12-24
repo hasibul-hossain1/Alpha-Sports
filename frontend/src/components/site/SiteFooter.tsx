@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { OpeningHours } from "@/features/field/OpeningHours";
+import { turfAddress, turfPhone, turfPhoneLink } from "@/lib/turf";
 
 export function SiteFooter() {
   return (
@@ -9,6 +10,12 @@ export function SiteFooter() {
         <div className="flex flex-col gap-3">
           <Logo className="text-base text-chalk" />
           <OpeningHours />
+          {turfAddress && <p>{turfAddress}</p>}
+          {turfPhone && (
+            <a href={turfPhoneLink} className="w-fit py-1 underline-offset-4 hover:underline">
+              {turfPhone}
+            </a>
+          )}
         </div>
         <nav aria-label="Footer" className="flex gap-6">
           <Link href="/book" className="py-1 underline-offset-4 hover:underline">
