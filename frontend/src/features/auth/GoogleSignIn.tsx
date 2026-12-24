@@ -60,9 +60,13 @@ export function GoogleSignIn() {
           <SubmitButton isPending={isSubmitting || isLeaving}>Create account</SubmitButton>
         </form>
       ) : (
-        <div className="flex items-center gap-3">
+        <div className="relative">
           <GoogleButton onCredential={receive} />
-          {(isLoading || isLeaving) && <Spinner />}
+          {(isLoading || isLeaving) && (
+            <div className="absolute inset-0 grid place-items-center bg-background/80">
+              <Spinner />
+            </div>
+          )}
         </div>
       )}
       <FormError message={problem} />
